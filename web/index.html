@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineBook · Movie tickets in Bengaluru</title>
+  <meta name="color-scheme" content="light dark">
+  <!-- Apply the saved theme before the page paints (no flash). -->
+  <script>
+    try { const t = localStorage.getItem("cinebook-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="home.js"></script>
+  <script type="module" src="pages.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="#top" aria-label="CineBook home"><span class="logo-mark" aria-hidden="true"></span>Cine<b>Book</b></a>
+    <form id="search" class="search" role="search">
+      <label for="search-input" class="sr-only">Search for movies</label>
+      <span aria-hidden="true">🔍</span>
+      <input id="search-input" type="search" placeholder="Search for movies" autocomplete="off">
+    </form>
+    <div class="nav-end">
+      <a class="nav-link" href="#/bookings" aria-label="My bookings">🎟<span> My bookings</span></a>
+      <span class="city" title="Shows for today and the next four days">📍 Bengaluru</span>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch between light and dark theme">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="page">
+    <!-- The movie site -->
+    <main id="top" class="site">
+      <!-- Booking pages (pages.js) are drawn here; the home page hides while one shows -->
+      <section id="page" class="page-view" aria-live="polite" hidden></section>
+
+      <div id="home">
+      <section class="banner" aria-roledescription="carousel" aria-label="Featured movies">
+        <div id="slides" class="slides"></div>
+        <div id="dots" class="dots" role="tablist" aria-label="Choose a featured movie"></div>
+      </section>
+
+      <section id="now-showing" class="section">
+        <div class="section-head">
+          <h2>Now showing in Bengaluru</h2>
+          <div id="filters" class="filters" aria-label="Filter by genre"></div>
+        </div>
+        <div id="movies" class="movies"><p class="muted">Loading movies…</p></div>
+      </section>
+
+      <section id="cinemas" class="section">
+        <div class="section-head"><h2>Our cinemas</h2></div>
+        <div class="cinemas">
+          <article><span class="badge">Dolby Atmos</span><strong>Orbit Koramangala</strong><span class="muted">4 screens · 80 Feet Road</span></article>
+          <article><span class="badge">Recliners</span><strong>Orbit Indiranagar</strong><span class="muted">3 screens · 100 Feet Road</span></article>
+          <article><span class="badge">IMAX</span><strong>Galaxy Forum Mall</strong><span class="muted">5 screens · Hosur Road</span></article>
+          <article><span class="badge">4DX</span><strong>Skyline Whitefield</strong><span class="muted">3 screens · ITPL Main Road</span></article>
+          <article><span class="badge">Since 1972</span><strong>Rangoli Talkies</strong><span class="muted">2 screens · Malleshwaram</span></article>
+          <article><span class="badge">Family</span><strong>Nandi Cinemas</strong><span class="muted">2 screens · Jayanagar 4th Block</span></article>
+        </div>
+      </section>
+      </div>
+
+      <footer class="footer">
+        <span class="logo small">Cine<b>Book</b></span>
+        <span>A demo cinema booking site. Cinemas, shows and prices are made up.</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- How many seats? Asked by the booking pages (pages.js) -->
+  <dialog id="party-dialog" class="party-dialog" aria-labelledby="party-title">
+    <button id="party-close" class="mb-btn party-x" type="button" aria-label="Close">✕</button>
+    <p class="eyebrow">How many seats?</p>
+    <h2 id="party-title">Movie</h2>
+    <div class="stepper">
+      <button id="party-minus" type="button" aria-label="One less">−</button>
+      <strong id="party-count" aria-live="polite">2</strong>
+      <button id="party-plus" type="button" aria-label="One more">+</button>
+    </div>
+    <div id="party-quick" class="party-quick"><button type="button">1</button><button type="button">2</button><button type="button">3</button>
+      <button type="button">4</button><button type="button">5</button><button type="button">6</button></div>
+    <button id="party-go" class="btn primary party-go" type="button">Select 2 seats</button>
+  </dialog>
+</body>
+</html>

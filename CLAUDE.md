@@ -1,0 +1,37 @@
+# CineBook (booking site): project context for Claude
+
+## What this branch is
+
+`main` is CineBook's **existing booking system**: a movie-ticket website for made-up Bengaluru cinemas, with a
+small FastAPI JSON API and no AI. It's the "before" picture for a course on agent UIs: the `agui-assistant`
+branch adds a booking assistant (Google ADK + AG-UI + A2UI) on top of it. Keep this branch free of any agent code.
+
+## Rules for changes
+
+- Keep it simple and readable: plain functions, clear names, a short docstring saying *why*. Each `.py` file under 120 lines.
+- The server decides money: `extras.bill()` prices every quote and booking; the browser only shows it.
+- Frontend: plain ES modules, no build step, no framework. Shared helpers live in `web/dom.js`.
+- Ask first before adding anything heavier (auth, a database, real payments).
+- Keep `README.md` in step with the code.
+
+## How to work on it
+
+```bash
+source .venv/bin/activate
+uvicorn app.server:app --reload     # http://127.0.0.1:8000
+pytest -q                           # 11 tests
+```
+
+After changing the UI, check it in the browser (light and dark theme, phone width).
+
+## Map of the code
+
+```
+app/server.py       FastAPI app: API router, /healthz, static site
+app/booking_api.py  JSON routes: movies, shows, seats, extras, quote, book
+app/cinema.py       movies, shows, seats (in memory)
+app/extras.py       snack combos, offer codes, bill()
+app/movies.json     19 movies + daily shows at 6 cinemas
+web/                index.html, home.js, pages.js, bookings.js, dom.js, styles.css, posters/
+tests/              test_extras.py, test_booking_api.py
+```

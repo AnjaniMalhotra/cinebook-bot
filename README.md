@@ -1,0 +1,85 @@
+# 🎬 CineBook
+
+A movie-ticket website for made-up Bengaluru cinemas: 19 films, 6 cinemas, five days of shows.
+Pick a movie, a date and a showtime, choose your seats, add snacks and an offer code, pay, and download your ticket.
+
+This is the **existing booking system**: a plain website with a small JSON API, and no AI. The `agui-assistant`
+branch builds on it and adds a booking assistant (Google ADK + AG-UI + A2UI) next to these same pages.
+
+## Run it
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+uvicorn app.server:app --reload     # http://127.0.0.1:8000
+pytest -q                           # 11 tests
+```
+
+No API keys or database: movies come from `app/movies.json` and sold seats are kept in memory.
+
+## How a booking works
+
+| Page | Route | What happens |
+|---|---|---|
+| Home | `#top` | Featured banner, "Now showing" with genre filters and search |
+| Movie | `#/movie/<id>` | Details, formats, cinemas, "Book tickets" |
+| Showtimes | `#/movie/<id>/shows/<day>` | Date strip (today + 4 days), every cinema's times; started, filling fast and housefull shows are marked |
+| Seats | `#/show/<show id>` | "How many seats?", then the seat map; picking one seat too many swaps out the first |
+| Checkout | `#/checkout` | Snack combos, offer codes, the bill (asked from the server on every change), pay |
+| Confirmed | (after paying) | The ticket, a PNG download, a link to My bookings |
+| My bookings | `#/bookings` | Upcoming, past and cancelled bookings, kept in this browser |
+
+The browser never works out money: every change at checkout calls `POST /api/quote`, and `POST /api/book`
+prices the order again before it reserves the seats.
+
+## The API
+
+```
+GET  /api/movies                    now showing, with ratings and the lowest ticket price
+GET  /api/movies/{id}/shows?day=0   one movie's shows on a day (0 = today … 4), with free seats
+GET  /api/shows/{id}                one show: date, price, fee, seat layout, sold seats
+GET  /api/extras                    snack combos and offer codes
+POST /api/quote                     the bill for {show_id, seats, snacks, offer_code}
+POST /api/book                      book it: 409 if a seat was just sold
+GET  /healthz                       health check
+```
+
+Offer codes: `FIRSTSHOW` (₹100 off), `SNACKS20` (20% off snacks, needs a snack), `GROUP4` (₹50 off each ticket for 4+).
+A ₹30 convenience fee applies per booking; GST is included in prices.
+
+## Project layout
+
+```
+app/
+  server.py       FastAPI: the API router, /healthz, the website
+  booking_api.py  the JSON routes above
+  cinema.py       movies, shows and seats (in memory)
+  extras.py       snack combos, offer codes and bill()
+  movies.json     the movies and the daily schedule (edit freely)
+web/
+  index.html      the page shell, header, home sections, "How many seats?" dialog
+  home.js         home page: banner, genre filters, search, theme switch, posters
+  pages.js        the booking pages and the hash router
+  bookings.js     My bookings (localStorage), cancel, ticket download
+  dom.js          small shared helpers: elements, formatting, API calls
+  styles.css      light and dark themes, every page's layout
+  posters/        optional poster images (see posters/README.md)
+tests/
+  test_extras.py       the bill and offer-code rules
+  test_booking_api.py  the API end to end
+```
+
+## Deploy to Cloud Run
+
+```bash
+gcloud run deploy cinebook --source . --region asia-south1 --allow-unauthenticated
+```
+
+The `Dockerfile` serves the site and the API from one container on `$PORT`. Seats live in memory, so keep a single
+instance (`--max-instances 1`) for the demo; a real system would use a database.
+
+## Demo limits
+
+- Seats reset when the server restarts. Payments are not real.
+- My bookings lives in the browser; cancelling there doesn't free seats on the server.
+- Movies, cinemas, ratings, shows and prices are made up.
