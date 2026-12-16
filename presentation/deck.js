@@ -1,21 +1,21 @@
-/* Beyond the Chat Box: deck engine + interactive pieces.
+/* Beyond the Chat Box: deck engine + interactive explainers.
    Plain JavaScript, no dependencies. Every demo is a simulation, so the deck works offline. */
 (() => {
   "use strict";
-
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
-  /* ---------------- icons (24×24 line icons) ---------------- */
+  /* ================= icons ================= */
   const P = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
     chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     text: '<path d="M4 6h16M4 10h16M4 14h16M4 18h10"/>',
     pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
@@ -30,7 +30,6 @@
     sync: '<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M3 21v-5h5"/>',
     check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     play: '<path d="M7 4l13 8-13 8z"/>',
-    book: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
     code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
     out: '<path d="M7 17 17 7M8 7h9v9"/>',
     file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 13l-2 2 2 2M14 13l2 2-2 2"/>',
@@ -61,30 +60,57 @@
     tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-    send2: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    cursor: '<path d="M4 4l7 17 2.5-7.5L21 11z"/>',
+    pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
   };
   const svgIcon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
   const ic = (n, cls = "") => `<i class="ic ${cls}">${svgIcon(n)}</i>`;
-  const paintIcons = (root = document) => root.querySelectorAll("i.ic[data-i]").forEach((i) => { i.innerHTML = svgIcon(i.dataset.i); i.removeAttribute("data-i"); });
-  paintIcons();
+  const paint = (root = document) => root.querySelectorAll("i.ic[data-i]").forEach((i) => { i.innerHTML = svgIcon(i.dataset.i); i.removeAttribute("data-i"); });
+  paint();
 
-  /* ---------------- deck engine ---------------- */
+  /* ================= stage, theme, live badge ================= */
+  const deck = $("deck");
+  function fit() { const s = Math.min(innerWidth / 1600, innerHeight / 900) * (document.fullscreenElement ? 1 : 0.97); deck.style.transform = `translate(-50%, -50%) scale(${s})`; }
+  addEventListener("resize", fit); document.addEventListener("fullscreenchange", fit); fit();
+
+  const themeIcon = () => { $("btn-theme").innerHTML = ic(document.documentElement.dataset.theme === "light" ? "moon" : "sun"); };
+  function toggleTheme() {
+    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("deck-theme", t); } catch (e) { /* private mode: fine */ }
+    themeIcon(); emit("STATE_DELTA", `/theme → ${t}`);
+  }
+  $("btn-theme").onclick = toggleTheme; themeIcon();
+
+  let evCount = 0;
+  /** The deck narrates itself as AG-UI events (bottom-left toast + top-right counter). */
+  function emit(type, text) {
+    evCount++; $("ev-count").textContent = evCount;
+    $("toast-ev").textContent = type; $("toast-txt").textContent = text;
+    const t = $("toast"); t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
+  }
+
+  /* ================= deck engine ================= */
   const slides = [...document.querySelectorAll(".slide")];
   let current = 0;
+  $("rail-total").textContent = `/ ${String(slides.length).padStart(2, "0")}`;
   function go(i) {
     i = Math.max(0, Math.min(slides.length - 1, i));
-    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    const changed = i !== current;
+    slides.forEach((s, k) => { s.classList.toggle("active", k === i); s.classList.toggle("past", k < i); });
     current = i;
-    $("counter").textContent = `${i + 1} / ${slides.length}`;
-    $("progress").style.width = `${((i + 1) / slides.length) * 100}%`;
-    $("chapter").textContent = slides[i].dataset.chapter || "";
-    $("btn-prev").disabled = i === 0;
-    $("btn-next").disabled = i === slides.length - 1;
+    $("rail-num").textContent = String(i + 1).padStart(2, "0");
+    $("progress").style.width = `${((i + 1) / slides.length) * 1504}px`;
+    $("btn-prev").disabled = i === 0; $("btn-next").disabled = i === slides.length - 1;
     if (location.hash !== `#/${i + 1}`) history.replaceState(null, "", `#/${i + 1}`);
-    document.title = `${slides[i].dataset.title} · AG-UI & A2UI`;
-    slides[i].scrollTop = 0;
+    document.title = `${slides[i].dataset.label} · AG-UI & A2UI`;
+    if (changed) emit("STATE_DELTA", `/slide → ${i + 1} · ${slides[i].dataset.label}`);
+    hooks[i]?.();
   }
+  const hooks = {};
+  const onEnter = (label, fn) => { const i = slides.findIndex((s) => s.dataset.label === label); if (i >= 0) hooks[i] = fn; };
   const anchor = (a) => slides.findIndex((s) => s.dataset.anchor === a);
   $("btn-prev").onclick = () => go(current - 1);
   $("btn-next").onclick = () => go(current + 1);
@@ -93,13 +119,12 @@
 
   const ov = $("overview");
   slides.forEach((s, i) => {
-    const b = el("button", "", `<small>${i + 1} · ${esc(s.dataset.chapter || "")}</small>${esc(s.dataset.title)}`);
+    const b = el("button", "ov-item", `<small>${String(i + 1).padStart(2, "0")}</small><span>${esc(s.dataset.label)}</span>`);
     b.onclick = () => { ov.classList.remove("open"); go(i); };
     $("ov-grid").append(b);
   });
-  const openOv = () => { [...$("ov-grid").children].forEach((b, i) => b.classList.toggle("on", i === current)); ov.classList.add("open"); };
-  $("btn-overview").onclick = openOv;
-  $("ov-close").onclick = () => ov.classList.remove("open");
+  const openOv = () => { [...$("ov-grid").children].forEach((b, i) => b.classList.toggle("cur", i === current)); ov.classList.add("open"); };
+  $("btn-overview").onclick = openOv; $("ov-close").onclick = () => ov.classList.remove("open");
 
   document.addEventListener("keydown", (e) => {
     const t = e.target;
@@ -108,75 +133,157 @@
     if (k === "Escape") return ov.classList.remove("open");
     if (k === "o" || k === "O") return ov.classList.contains("open") ? ov.classList.remove("open") : openOv();
     if (k === "f" || k === "F") return toggleFull();
+    if (k === "t" || k === "T") return toggleTheme();
     if (ov.classList.contains("open")) return;
     if (k === "ArrowRight" || k === "PageDown" || (k === " " && !t.matches?.("button"))) { e.preventDefault(); go(current + 1); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(current - 1); }
-    else if (k === "Home") go(0);
-    else if (k === "End") go(slides.length - 1);
+    else if (k === "Home") go(0); else if (k === "End") go(slides.length - 1);
   });
   let touch = null;
   document.addEventListener("touchstart", (e) => { touch = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
   document.addEventListener("touchend", (e) => {
     if (!touch) return;
     const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest("input, .sbs-log")) go(current + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest("input")) go(current + (dx < 0 ? 1 : -1));
     touch = null;
   });
-  window.addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(2), 10); if (n && n - 1 !== current) go(n - 1); });
+  addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(2), 10); if (n && n - 1 !== current) go(n - 1); });
 
-  /* ---------------- agenda ---------------- */
-  [["1", "The problem", "clock", "problem"], ["2", "AG-UI", "zap", "agui"], ["3", "A2UI", "layout", "a2ui"],
-   ["4", "Architecture", "server", "sbs"], ["5", "Case study", "ticket", "case"]].forEach(([n, t, i, a]) => {
-    const b = el("button", "", `<div class="tile-ic ${n === "3" ? "b" : "a"}">${ic(i, "lg")}</div><div><div class="num">${n}</div><h3>${t}</h3></div>`);
-    b.onclick = () => go(anchor(a));
+  /* ================= agenda ================= */
+  [["01", "The problem", "clock", "problem", ""], ["02", "AG-UI", "zap", "agui", "c"], ["03", "A2UI", "layout", "a2ui", "v"],
+   ["04", "Architecture", "server", "arch", "c"], ["05", "Case study", "ticket", "case", "v"]].forEach(([n, t, i, a, c]) => {
+    const b = el("button", "glass pad card-t hover-lift", `<div class="tile ${c}">${ic(i, "lg")}</div><div><div class="mono dim" style="font-size:13px">${n}</div><h3 style="margin-top:4px">${t}</h3></div>`);
+    b.style.textAlign = "left"; b.style.minHeight = "230px"; b.onclick = () => go(anchor(a));
     $("agenda").append(b);
   });
 
-  /* ---------------- protocol map ---------------- */
+  /* ================= protocol map ================= */
   const ORBIT = {
-    mcp: ["tool", "MCP", "Anthropic · 2024", "Connects an agent to <b>tools and data</b>.", "The agent's toolbox."],
-    a2a: ["users", "A2A", "Google · 2025", "Lets one agent <b>hand work to another</b> agent.", "Colleagues passing a task."],
-    agui: ["zap", "AG-UI", "CopilotKit · 2025", "Connects an agent to <b>the app a person uses</b>, live.", "A phone call, not a letter."],
-    a2ui: ["layout", "A2UI", "Google · 2025", "Describes <b>what the screen should show</b>, as data.", "Flat-pack instructions: the app owns the parts."],
+    mcp: ["tool", "", "MCP · Model Context Protocol", "Anthropic · 2024", "Connects an agent to <b>tools and data</b>: files, databases, APIs.", "the agent's toolbox"],
+    a2a: ["users", "", "A2A · Agent2Agent", "Google · 2025", "Lets one agent <b>hand a task to another</b> agent, even one built differently.", "colleagues passing work"],
+    agui: ["zap", "c", "AG-UI · Agent–User Interaction", "CopilotKit · 2025", "Connects an agent to <b>the app a person is using</b>, live, while it works.", "a phone call, not a letter"],
+    a2ui: ["layout", "v", "A2UI · Agent-to-User Interface", "Google · 2025", "Describes <b>what the screen should show</b>, as safe data the app draws itself.", "flat-pack instructions"],
   };
   function showOrbit(k) {
     document.querySelectorAll("#orbit .node").forEach((n) => n.classList.toggle("on", n.dataset.k === k));
-    const [i, t, by, d, a] = ORBIT[k];
-    $("orbit-detail").innerHTML = `<div class="row" style="gap:14px"><div class="tile-ic ${k === "a2ui" ? "b" : "a"}">${ic(i, "lg")}</div><div><h3 style="font-size:24px">${t}</h3><div class="small dim">${by}</div></div></div>
-      <p style="font-size:17px;margin:18px 0 12px">${d}</p><div class="row small muted">${ic("spark", "sm")}<span>Think of it as: ${a}</span></div>`;
+    const [i, c, t, by, d, a] = ORBIT[k];
+    $("orbit-detail").innerHTML = `<div class="row" style="gap:18px"><div class="tile ${c}">${ic(i, "lg")}</div><div><h3 style="font-size:26px">${t}</h3><div class="muted" style="font-size:15px;margin-top:4px">${by}</div></div></div>
+      <p class="explain" style="font-size:22px;margin:26px 0 20px">${d}</p><div class="chip">${ic("spark", "sm")}Think of it as ${a}</div>`;
   }
   document.querySelectorAll("#orbit .node").forEach((n) => { n.onclick = () => showOrbit(n.dataset.k); n.onmouseenter = () => showOrbit(n.dataset.k); });
   showOrbit("agui");
 
-  /* ---------------- AG-UI event families ---------------- */
-  const FAMILIES = [
-    ["play", "Lifecycle", "start & finish", ["RUN_STARTED", "RUN_FINISHED", "RUN_ERROR"]],
+  /* ================= AG-UI: six capabilities, each with a live mini-preview ================= */
+  let capRun = 0;
+  const scr = () => $("cap-screen");
+  const userB = (t, box = scr()) => { const b = el("div", "bubble user"); b.textContent = t; box.append(b); return b; };
+  async function typeInto(b, text, ms = 45, tok, ref = () => capRun) { for (const w of text.split(/(?<= )/)) { if (tok !== ref()) return; b.textContent += w; await sleep(ms); } b.classList.remove("caret"); }
+  const CAPS = [
+    { ic: "chat", t: "Streaming chat", s: "words arrive as they're written", x: "The reply streams in word by word, so people start reading straight away.", ev: ["TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"],
+      run: async (k) => { userB("Explain photosynthesis in one line"); await sleep(400); const b = el("div", "bubble bot caret"); scr().append(b);
+        await typeInto(b, "Plants use sunlight, water and air to make their own food, and give us oxygen in return.", 70, k); } },
+    { ic: "tool", t: "Tool progress", s: "see which tool is running", x: "When the agent uses a tool, the app can show it: what's running, and when it's done.", ev: ["TOOL_CALL_START", "TOOL_CALL_ARGS", "TOOL_CALL_END", "TOOL_CALL_RESULT"],
+      run: async (k) => { userB("Find flights to Goa on Friday"); await sleep(400);
+        const c = el("div", "toolchip", `<span class="spinner"></span>search_flights(to: "Goa", day: "Fri")…`); scr().append(c); await sleep(1800); if (k !== capRun) return;
+        c.innerHTML = `${ic("check", "sm")}search_flights · 3 results`; await sleep(300);
+        const b = el("div", "bubble bot caret"); scr().append(b); await typeInto(b, "I found 3 flights. The cheapest leaves at 9:40.", 60, k); } },
+    { ic: "sync", t: "Shared state", s: "one set of data, both sides", x: "The agent and the app read and write the same state. Only the changes travel.", ev: ["STATE_SNAPSHOT", "STATE_DELTA"],
+      run: async (k) => {
+        scr().innerHTML = `<div class="sync-panes"><div class="pane"><b>${ic("spark", "sm")} Agent</b><div id="sp-a"></div></div><span class="dim" style="text-align:center">${ic("swap", "lg")}</span><div class="pane"><b>${ic("monitor", "sm")} App</b><div id="sp-b"></div></div></div><p class="muted" id="sp-note" style="margin:14px 0 0"></p>`;
+        const A = $("sp-a"), B = $("sp-b"), note = $("sp-note");
+        const line = (box, t, c) => { const d = el("div", "", t); d.style.color = c; d.style.animation = "rise .4s ease both"; box.append(d); };
+        await sleep(500); if (k !== capRun) return; line(A, "city: Pune", "var(--ag)"); note.textContent = "The agent's tool saves the city…";
+        await sleep(900); if (k !== capRun) return; line(B, "city: Pune", "var(--ag)"); note.textContent = "…and the app has it too (STATE_DELTA).";
+        await sleep(1200); if (k !== capRun) return; line(B, "unit: °F", "var(--a2)"); note.textContent = "The user switches to °F in the app…";
+        await sleep(900); if (k !== capRun) return; line(A, "unit: °F", "var(--a2)"); note.textContent = "…and the agent sees it on the next run."; } },
+    { ic: "check", t: "Human in the loop", s: "the agent pauses and asks", x: "Before a risky step the agent calls a tool that lives in the app, like a confirm dialog. The run waits for you.", ev: ["TOOL_CALL_START", "RUN_FINISHED", "→ new run"],
+      run: async (k) => { userB("Email the weekly report to the team"); await sleep(600); if (k !== capRun) return;
+        const d = el("div", "dialog", `<div class="row" style="gap:10px">${ic("pause")}<b>Send "Weekly report" to 12 people?</b></div><div class="row" style="margin-top:12px"><button class="btn go">Approve</button><button class="btn">Cancel</button></div>`);
+        scr().append(d);
+        const [yes, no] = d.querySelectorAll("button");
+        const answer = (ok) => { d.querySelectorAll("button").forEach((b) => (b.disabled = true)); const b = el("div", "bubble bot"); b.textContent = ok ? "Approved. Sent to the team ✓" : "Okay, I won't send it."; scr().append(b); emit("TOOL_CALL_RESULT", ok ? "approved: true" : "approved: false"); };
+        yes.onclick = () => answer(true); no.onclick = () => answer(false); } },
+    { ic: "layout", t: "Generative UI", s: "cards and forms, not paragraphs", x: "The agent sends a blueprint (A2UI) and the app draws a real card, form or list.", ev: ["STATE_DELTA", "A2UI: createSurface · updateComponents · updateDataModel"],
+      run: async (k) => { userB("Compare the two phone plans"); await sleep(500);
+        const card = el("div", "a2-card"); scr().append(card);
+        const parts = [`<p class="a2-text h2">Plan comparison</p>`, `<div class="a2-row" style="gap:20px;margin-top:6px"><div><p class="a2-text caption">Basic</p><p class="a2-text" style="font:800 28px var(--head)">₹299</p></div><div><p class="a2-text caption">Plus</p><p class="a2-text" style="font:800 28px var(--head)">₹499</p></div></div>`,
+          `<p class="a2-text caption">Plus adds 50 GB and international roaming</p>`, `<div class="a2-row"><span class="a2-btn primary">Choose Plus</span><span class="a2-btn">Choose Basic</span></div>`];
+        for (const p of parts) { if (k !== capRun) return; const d = el("div", "", p); d.style.animation = "rise .45s ease both"; card.append(d); await sleep(450); } } },
+    { ic: "pen", t: "Live drafts", s: "watch the work fill in", x: "The state streams while the agent is still working, so you can see a draft grow before it's finished.", ev: ["STATE_DELTA ×n"],
+      run: async (k) => { userB("Draft a short leave request"); await sleep(400);
+        const doc = el("div", "glass draft"); doc.style.padding = "16px"; doc.style.marginTop = "8px"; scr().append(doc);
+        const parts = ["Dear Manager,", " I'd like to request leave", " from 12 to 14 March", " for a family function.", " I'll hand over my tasks to Riya.", " Thank you."];
+        let html = "";
+        for (const p of parts) { if (k !== capRun) return; doc.innerHTML = html + `<mark>${esc(p)}</mark>`; html += esc(p); await sleep(650); }
+        doc.innerHTML = html; } },
+  ];
+  let capI = 0;
+  function showCap(i) {
+    capI = i; const c = CAPS[i]; const k = ++capRun;
+    [...$("cap-list").children].forEach((b, j) => b.classList.toggle("on", j === i));
+    $("cap-title").textContent = c.t; $("cap-explain").textContent = c.x;
+    $("cap-events").innerHTML = c.ev.map((e) => `<span class="chip c mono">${esc(e)}</span>`).join("");
+    scr().innerHTML = ""; c.run(k); emit(c.ev[0].split(" ")[0], c.t);
+  }
+  CAPS.forEach((c, i) => { const b = el("button", "pick", `<div class="tile c sm">${ic(c.ic)}</div><div><b>${c.t}</b><small>${c.s}</small></div>`); b.onclick = () => showCap(i); $("cap-list").append(b); });
+  $("cap-replay").onclick = () => showCap(capI);
+  onEnter("What AG-UI lets you build", () => showCap(capI));
+
+  /* ================= AG-UI: event families ================= */
+  const FAMS = [["play", "Lifecycle", "start & finish", ["RUN_STARTED", "RUN_FINISHED", "RUN_ERROR"]],
     ["text", "Text", "words as they're written", ["TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"]],
     ["tool", "Tools", "the agent uses a tool", ["TOOL_CALL_START", "TOOL_CALL_ARGS", "TOOL_CALL_END", "TOOL_CALL_RESULT"]],
     ["sync", "State", "shared data changed", ["STATE_SNAPSHOT", "STATE_DELTA", "MESSAGES_SNAPSHOT"]],
-    ["plug", "Custom", "anything else", ["RAW", "CUSTOM"]],
-  ];
-  FAMILIES.forEach(([i, t, d, evs]) => {
-    $("ev-groups").insertAdjacentHTML("beforeend", `<div class="card ev-group"><div class="head"><div class="tile-ic a">${ic(i)}</div><div><h3>${t}</h3><p>${d}</p></div></div>
-      <div class="slot">${evs.map((e) => `<span class="chip mono" data-ev="${e}">${e}</span>`).join("")}</div></div>`);
-  });
-  const RUN = [["RUN_STARTED", "The agent starts working"], ["TOOL_CALL_START", "It decides to check the weather"], ["TOOL_CALL_ARGS", "…for Pune"],
-    ["TOOL_CALL_END", "Tool call sent"], ["TOOL_CALL_RESULT", "31°C, sunny"], ["STATE_DELTA", "Shared data updated"],
-    ["TEXT_MESSAGE_START", "A reply begins"], ["TEXT_MESSAGE_CONTENT", "\"Tomorrow in Pune…\""], ["TEXT_MESSAGE_CONTENT", "\"…sunny, 31°C.\""],
-    ["TEXT_MESSAGE_END", "Reply complete"], ["RUN_FINISHED", "Done"]];
-  let evBusy = false;
-  $("ev-play").onclick = async () => {
-    if (evBusy) return; evBusy = true; $("ev-play").disabled = true;
-    document.querySelectorAll("#ev-groups .chip").forEach((c) => c.classList.remove("lit"));
-    for (const [e, say] of RUN) {
-      document.querySelector(`#ev-groups [data-ev="${e}"]`).classList.add("lit");
-      $("ev-now").innerHTML = `<span class="mono a">${e}</span> · ${esc(say)}`;
-      await sleep(650);
-    }
-    evBusy = false; $("ev-play").disabled = false;
+    ["plug", "Custom", "anything else", ["RAW", "CUSTOM"]]];
+  FAMS.forEach(([i, t, d, evs]) => $("fams").insertAdjacentHTML("beforeend",
+    `<div class="glass pad fam" style="min-height:330px"><div class="tile c sm">${ic(i)}</div><div><h3>${t}</h3><p class="muted" style="margin:2px 0 0;font-size:14px">${d}</p></div><div class="slot">${evs.map((e) => `<span class="chip mono" data-ev="${e}">${e}</span>`).join("")}</div></div>`));
+  const RUN = [["RUN_STARTED", "The agent starts working"], ["TOOL_CALL_START", "It decides to check the weather"], ["TOOL_CALL_ARGS", "…for Pune"], ["TOOL_CALL_END", "Tool call sent"],
+    ["TOOL_CALL_RESULT", "31°C, sunny"], ["STATE_DELTA", "Shared data updated"], ["TEXT_MESSAGE_START", "A reply begins"], ["TEXT_MESSAGE_CONTENT", "\"Tomorrow in Pune…\""],
+    ["TEXT_MESSAGE_CONTENT", "\"…sunny, 31°C.\""], ["TEXT_MESSAGE_END", "Reply complete"], ["RUN_FINISHED", "Done"]];
+  let famBusy = false;
+  $("fam-play").onclick = async () => {
+    if (famBusy) return; famBusy = true; $("fam-play").disabled = true;
+    document.querySelectorAll("#fams .chip").forEach((c) => c.classList.remove("lit"));
+    for (const [e, say] of RUN) { document.querySelector(`#fams [data-ev="${e}"]`).classList.add("lit"); $("fam-now").innerHTML = `<span class="mono ag">${e}</span> · ${esc(say)}`; emit(e, say); await sleep(700); }
+    famBusy = false; $("fam-play").disabled = false;
   };
 
-  /* ---------------- mini A2UI renderer (v1.0 basic catalog subset) ---------------- */
+  /* ================= A2UI: six concepts on one card ================= */
+  let a2data = { city: "Pune · Tomorrow", temp: "31°C", sky: "Sunny · light breeze" };
+  const tag = (t, b) => `<span class="tagl">${t}</span>${b ? `<span class="tagl b">@ ${b}</span>` : ""}`;
+  function a2card() {
+    return `<div class="a2-card" data-c>${tag("Card")}
+      <p class="a2-text h2" data-c data-bind>${tag("Text", "/city")}${esc(a2data.city)}</p>
+      <p class="a2-text h1" data-c data-bind>${tag("Text", "/temp")}${esc(a2data.temp)}</p>
+      <p class="a2-text caption" data-c data-bind>${tag("Text", "/sky")}${esc(a2data.sky)}</p>
+      <div class="a2-row"><button class="a2-btn primary" data-c data-act="show_week">${tag("Button")}Next 5 days</button><button class="a2-btn" data-c data-act="toggle_unit">${tag("Button")}°C / °F</button></div></div>`;
+  }
+  const A2C = [
+    { ic: "layout", t: "Surface", s: "a region the agent owns", x: "A <b>surface</b> is a region of the screen the agent may fill. It has an id, here <b>weather</b>.", cls: "hl-surface", side: () => `<div class="chip v mono">surfaceId: "weather"</div><p class="muted">One chat can show many surfaces: a card, a form, a seat map.</p>` },
+    { ic: "boxes", t: "Components", s: "the parts, by id", x: "The parts of the screen: <b>Card, Text, Button</b>. Sent as a flat list, each with an id, so one part can be replaced on its own.", cls: "hl-components", side: () => `<div class="stack" style="display:flex;flex-direction:column;gap:6px">${["root · Card", "place · Text", "temp · Text", "sky · Text", "week · Button", "unit · Button"].map((x) => `<span class="chip mono">${x}</span>`).join("")}</div>` },
+    { ic: "grid", t: "Catalog", s: "the parts the app agrees to draw", x: "The <b>catalog</b> is the menu of parts the app knows how to draw. Anything else is refused, so no unknown code ever runs.", cls: "", side: () => `<div class="palette">${["Card", "Row", "Column", "Text", "Button", "CheckBox", "TextField", "Image", "Divider"].map((p) => `<span class="chip v ${["Card", "Text", "Button"].includes(p) ? "" : "off"}">${p}</span>`).join("")}<span class="chip no">&lt;script&gt;</span></div><p class="muted">Lit = used in this card.</p>` },
+    { ic: "database", t: "Data model", s: "the values, kept apart", x: "The <b>data model</b> holds the values. Layout and data travel separately, so updating a number doesn't resend the screen.", cls: "", side: () => `<div style="display:flex;flex-direction:column;gap:6px">${Object.entries(a2data).map(([k, v]) => `<span class="chip mono">/${k}: ${esc(v)}</span>`).join("")}</div>` },
+    { ic: "link", t: "Binding", s: "a part points at a value", x: "A part can <b>point at</b> a value: this text shows <b>/temp</b>. Change the value and the screen updates itself.", cls: "hl-binding", side: () => `<button class="btn go" id="a2-bump">${ic("thermo", "sm")}Change /temp</button><p class="muted">Only the data changes; the parts stay the same.</p>` },
+    { ic: "cursor", t: "Action", s: "a click goes back to the agent", x: "A button carries an <b>action</b>. Clicking it sends a named event back to the agent, which starts a new run.", cls: "hl-actions", side: () => `<p class="muted">Click a button on the card.</p><div id="a2-act"></div>` },
+  ];
+  let a2I = 0;
+  function showA2(i) {
+    a2I = i; const c = A2C[i];
+    [...$("a2-list").children].forEach((b, j) => b.classList.toggle("on", j === i));
+    $("a2-explain").innerHTML = c.x;
+    const s = $("a2-surface"); s.className = "surface " + c.cls; s.innerHTML = a2card();
+    $("a2-side").innerHTML = c.side();
+    s.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => {
+      const name = b.dataset.act; emit("CUSTOM", `A2UI action: ${name}`);
+      const box = $("a2-act"); if (box) box.innerHTML = `<div class="chip v mono" style="animation:rise .3s ease both">${ic("send", "sm")}action: ${name}</div><p class="muted">→ sent to the agent as a new run</p>`;
+    });
+    const bump = $("a2-bump");
+    if (bump) bump.onclick = () => { const t = 18 + Math.floor(Math.random() * 20); a2data = { ...a2data, temp: `${t}°C` }; emit("STATE_DELTA", `/temp → ${t}°C`); const keep = a2I; showA2(keep); const sf = $("a2-surface"); sf.classList.remove("flash"); void sf.offsetWidth; sf.classList.add("flash"); };
+  }
+  A2C.forEach((c, i) => { const b = el("button", "pick v", `<div class="tile v sm">${ic(c.ic)}</div><div><b>${c.t}</b><small>${c.s}</small></div>`); b.onclick = () => showA2(i); $("a2-list").append(b); });
+  showA2(0);
+
+  /* ================= mini A2UI renderer (v1.0 basic catalog subset) ================= */
   const CATALOG = new Set(["Column", "Row", "Card", "Text", "Button", "Divider"]);
   const getAt = (o, p) => p.split("/").filter(Boolean).reduce((x, k) => (x == null ? x : x[k]), o);
   function setAt(obj, path, value) {
@@ -184,29 +291,30 @@
     if (!parts.length) return structuredClone(value);
     const copy = structuredClone(obj); let o = copy;
     parts.slice(0, -1).forEach((p) => { o[p] ??= {}; o = o[p]; });
-    o[parts.at(-1)] = structuredClone(value);
-    return copy;
+    o[parts.at(-1)] = structuredClone(value); return copy;
   }
   function buildSurface(messages) {
     let s = null;
     for (const m of messages) {
       if (m.createSurface) s = { components: {}, data: {} };
+      if (!s) continue;
       if (m.updateComponents) m.updateComponents.components.forEach((c) => { s.components[c.id] = c; });
       if (m.updateDataModel) s.data = setAt(s.data, m.updateDataModel.path || "/", m.updateDataModel.value);
     }
     return s;
   }
   function renderSurface(surface, onAction, look = {}) {
+    if (!surface) return el("p", "muted", "Nothing yet.");
     const resolve = (v) => (v && typeof v === "object" && "@path" in v ? getAt(surface.data, v["@path"]) : v);
     const draw = (id) => {
       const c = surface.components[id];
-      if (!c) return document.createComment(id);
+      if (!c) return el("p", "dim", id === "root" ? "Surface open, waiting for parts…" : "");
       if (!CATALOG.has(c.component)) return el("p", "a2-refused", `${ic("x", "sm")}Unknown part "${esc(c.component)}" refused. Nothing ran.`);
       switch (c.component) {
         case "Column": case "Row": { const b = el("div", c.component === "Row" ? "a2-row" : "a2-col"); (c.children || []).forEach((ch) => b.append(draw(ch))); return b; }
         case "Card": { const b = el("div", "a2-card"); b.append(draw(c.child)); return b; }
         case "Divider": return el("div", "a2-divider");
-        case "Text": { const p = el("p", `a2-text ${c.variant === "caption" ? "caption" : ""} ${look[id] || ""}`); p.textContent = resolve(c.text) ?? ""; return p; }
+        case "Text": { const v = resolve(c.text); const p = el("p", `a2-text ${c.variant === "caption" ? "caption" : ""} ${look[id] || ""}`); p.textContent = v ?? "…"; if (v == null) p.classList.add("dim"); return p; }
         case "Button": {
           const b = el("button", `a2-btn ${c.variant === "primary" ? "primary" : ""}`); b.append(draw(c.child));
           b.onclick = () => c.action?.event && onAction?.(c.action.event.name, Object.fromEntries(Object.entries(c.action.event.context || {}).map(([k, v]) => [k, resolve(v)])));
@@ -235,45 +343,80 @@
       { version: "1.0", updateDataModel: { surfaceId: "weather", path: "/", value: data } },
     ];
   }
-  const flash = (node) => { node.classList.remove("flash"); void node.offsetWidth; node.classList.add("flash"); };
+  const flash = (n) => { n.classList.remove("flash"); void n.offsetWidth; n.classList.add("flash"); };
 
-  /* ---------------- A2UI playground ---------------- */
-  let pgEvil = false;
-  const tiles = [...document.querySelectorAll("#bp-tiles .msgtile")];
-  const lightTiles = (which) => tiles.forEach((t, i) => t.classList.toggle("lit", which.includes(i)));
-  function pgDraw(changed) {
-    const msgs = weatherMessages({ city: $("pg-city").value || "—", temp: `${$("pg-temp").value}°C`, sky: "Sunny · light breeze" });
+  /* ================= A2UI: three messages playground ================= */
+  let pgEvil = false, pgUpTo = 3;
+  const pgTiles = [...document.querySelectorAll("#bp-tiles .pick")];
+  const light = (which) => pgTiles.forEach((t, i) => t.classList.toggle("on", which.includes(i)));
+  const pgSay = (icn, t) => { $("pg-out").innerHTML = `<span class="row" style="gap:10px">${ic(icn, "sm")}<span>${t}</span></span>`; };
+  function pgDraw() {
+    let msgs = weatherMessages({ city: $("pg-city").value || "—", temp: `${$("pg-temp").value}°C`, sky: "Sunny · light breeze" }).slice(0, pgUpTo);
     if (pgEvil) { msgs[1].updateComponents.components[1].children.push("evil"); msgs[1].updateComponents.components.push({ id: "evil", component: "Script" }); }
-    $("pg-surface").replaceChildren(renderSurface(buildSurface(msgs), (name, ctx) => {
-      $("pg-out").innerHTML = `<span class="row">${ic("send", "sm")} Sent back to the agent: <span class="chip b mono">${esc(name)}</span>${ctx.city ? `<span class="chip mono">city: ${esc(ctx.city)}</span>` : ""}</span>`;
-    }, LOOK));
-    if (changed) { lightTiles([2]); flash($("pg-surface")); $("pg-out").innerHTML = `<span class="row">${ic("database", "sm")} Only message 3 changed.</span>`; }
+    $("pg-surface").replaceChildren(renderSurface(buildSurface(msgs), (name, ctx) => { pgSay("send", `Sent back to the agent: <b class="a2">${esc(name)}</b>${ctx.city ? ` · city: ${esc(ctx.city)}` : ""}`); emit("CUSTOM", `A2UI action: ${name}`); }, LOOK));
   }
-  $("pg-city").addEventListener("input", () => pgDraw(true));
-  $("pg-temp").addEventListener("input", () => pgDraw(true));
-  $("pg-evil").onclick = () => { pgEvil = true; lightTiles([1]); pgDraw(false); $("pg-out").innerHTML = `<span class="row">${ic("shield", "sm")} Not in the catalog, so it's refused. Google's validator rejects it too.</span>`; };
-  $("pg-reset").onclick = () => { pgEvil = false; $("pg-city").value = "Pune"; $("pg-temp").value = 31; lightTiles([0, 1, 2]); pgDraw(false); $("pg-out").innerHTML = `<span class="row">${ic("eye", "sm")} Try the card's buttons.</span>`; };
-  $("pg-reset").click();
+  const onData = () => { pgUpTo = 3; light([2]); pgDraw(); flash($("pg-surface")); pgSay("database", "Only message <b>3</b> changed. The parts stayed the same."); emit("STATE_DELTA", "updateDataModel"); };
+  $("pg-city").addEventListener("input", onData); $("pg-temp").addEventListener("input", onData);
+  $("pg-evil").onclick = () => { pgEvil = !pgEvil; pgUpTo = 3; light(pgEvil ? [1] : [0, 1, 2]); pgDraw(); pgSay(pgEvil ? "shield" : "reset", pgEvil ? "Not in the catalog, so it's refused. Google's validator rejects it on the server too." : "Removed the unknown part."); };
+  let pgBusy = false;
+  $("pg-build").onclick = async () => {
+    if (pgBusy) return; pgBusy = true; pgEvil = false;
+    const say = [["plus", "1 · <b>createSurface</b>: a space opens."], ["boxes", "2 · <b>updateComponents</b>: the parts arrive, still empty."], ["database", "3 · <b>updateDataModel</b>: values fill the parts."]];
+    for (let n = 1; n <= 3; n++) { pgUpTo = n; light([n - 1]); pgDraw(); flash($("pg-surface")); pgSay(...say[n - 1]); emit("STATE_DELTA", say[n - 1][1].replace(/<[^>]+>/g, "")); await sleep(1400); }
+    light([0, 1, 2]); pgBusy = false;
+  };
+  light([0, 1, 2]); pgDraw(); pgSay("eye", "Press <b>Build step by step</b>, change the data, or click the card's buttons.");
 
-  /* ---------------- side by side ---------------- */
+  /* ================= mix & match ================= */
+  const mix = { ag: true, a2: true }; let mixRun = 0;
+  const MIX = {
+    "00": ["Plain chatbot", "The user waits in silence, then reads a paragraph."],
+    "10": ["Live, but still text", "Progress and streaming words, but the result is still a paragraph."],
+    "01": ["Nice UI, but it arrives at the end", "A2UI can travel without AG-UI, but nothing shows until the end, and clicks need their own wiring."],
+    "11": ["The full experience", "Live progress, a real card, and buttons that talk back to the agent."],
+  };
+  function mixState() {
+    $("sw-ag").classList.toggle("on", mix.ag); $("sw-a2").classList.toggle("on", mix.a2);
+    const [t, x] = MIX[`${+mix.ag}${+mix.a2}`]; $("mix-title").textContent = t; $("mix-text").textContent = x;
+  }
+  async function mixPlay() {
+    const k = ++mixRun, s = $("mix-screen"); s.innerHTML = "";
+    const add = (n) => { s.append(n); return n; };
+    const ub = add(el("div", "bubble user")); ub.textContent = "What's the weather in Pune tomorrow?";
+    let wait = null;
+    if (mix.ag) { await sleep(300); const c = add(el("div", "toolchip", `<span class="spinner"></span>Checking the weather…`)); await sleep(1500); if (k !== mixRun) return; c.innerHTML = `${ic("check", "sm")}Weather checked`; }
+    else { wait = add(el("div", "row muted", `<span class="spinner"></span>waiting…`)); await sleep(2400); if (k !== mixRun) return; wait.remove(); }
+    if (mix.a2) {
+      const box = add(el("div", "surface")); box.dataset.label = "A2UI card";
+      box.append(renderSurface(buildSurface(weatherMessages({ city: "Pune · Tomorrow", temp: "31°C", sky: "Sunny · light breeze" })), (n) => { emit("CUSTOM", `A2UI action: ${n}`); const b = add(el("div", "bubble bot")); b.textContent = mix.ag ? `→ "${n}" sent to the agent, new run started.` : `→ "${n}": without AG-UI, the app needs its own way to send this.`; }, LOOK));
+      box.style.animation = "rise .5s ease both";
+    }
+    const text = mix.a2 ? "Here's tomorrow in Pune." : "Tomorrow in Pune the maximum will be around 31°C, minimum 22°C, sunny with a light breeze and no rain expected through the day.";
+    const b = add(el("div", "bubble bot" + (mix.ag ? " caret" : "")));
+    if (mix.ag) await typeInto(b, text, 55, k, () => mixRun); else b.textContent = text;
+  }
+  $("sw-ag").onclick = () => { mix.ag = !mix.ag; mixState(); mixPlay(); emit("STATE_DELTA", `/agui → ${mix.ag ? "on" : "off"}`); };
+  $("sw-a2").onclick = () => { mix.a2 = !mix.a2; mixState(); mixPlay(); emit("STATE_DELTA", `/a2ui → ${mix.a2 ? "on" : "off"}`); };
+  $("mix-play").onclick = mixPlay; mixState();
+  onEnter("Mix and match", mixPlay);
+
+  /* ================= side by side ================= */
   let token = 0;
-  const SKIES = ["Sunny", "Partly cloudy", "Light rain", "Mostly sunny", "Cloudy"];
   function parseCity(msg) {
     const m = msg.match(/\b(?:in|at|for)\s+([A-Za-z][A-Za-z .'-]*?)(?=\s+(?:tomorrow|today|tonight|this|on|next|now)\b|[?.!,]|$)/i);
     return (m ? m[1] : "your city").trim().replace(/\b\w/g, (x) => x.toUpperCase());
   }
   function fakeWeather(city) {
     let h = 0; for (const ch of city.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const max = city.toLowerCase() === "pune" ? 31 : 22 + (h % 14);
-    return { sky: city.toLowerCase() === "pune" ? "Sunny" : SKIES[h % 5], max, min: max - 9, wind: 6 + (h % 15), days: ["Thu", "Fri", "Sat", "Sun", "Mon"].map((d, i) => `${d} ${max - 2 + ((h >> i) % 5)}°`) };
+    const pune = city.toLowerCase() === "pune", max = pune ? 31 : 22 + (h % 14);
+    return { sky: pune ? "Sunny" : ["Sunny", "Partly cloudy", "Light rain", "Mostly sunny", "Cloudy"][h % 5], max, min: max - 9, wind: 6 + (h % 15), days: ["Thu", "Fri", "Sat", "Sun", "Mon"].map((d, i) => `${d} ${max - 2 + ((h >> i) % 5)}°`) };
   }
-  const logChip = (n, text, kind = "a") => { const l = $("sbs-l" + n); l.append(el("span", `chip mono ${kind}`, esc(text))); l.scrollTop = l.scrollHeight; };
+  const logChip = (n, text, kind = "c") => { const l = $("sbs-l" + n); l.append(el("span", `chip mono ${kind}`, esc(text))); while (l.scrollHeight > l.clientHeight + 2 && l.children.length > 1) l.firstChild.remove(); };
   const bubble = (n, cls, text) => { const b = el("div", "bubble " + cls); b.textContent = text; $("sbs-c" + n).append(b); return b; };
   async function stream(n, text, t) {
     const b = bubble(n, "bot caret", ""); logChip(n, "TEXT_MESSAGE_START");
-    for (const w of text.split(/(?<= )/)) { if (t !== token) return; b.textContent += w; await sleep(60); }
-    logChip(n, "TEXT_MESSAGE_CONTENT ×" + text.split(" ").length); logChip(n, "TEXT_MESSAGE_END");
-    b.classList.remove("caret");
+    for (const w of text.split(/(?<= )/)) { if (t !== token) return; b.textContent += w; await sleep(55); }
+    logChip(n, "TEXT_MESSAGE_CONTENT ×" + text.split(" ").length); logChip(n, "TEXT_MESSAGE_END"); b.classList.remove("caret");
   }
   async function toolPart(n, city, t, t0) {
     await sleep(120); if (t !== token) return false;
@@ -288,30 +431,24 @@
     const t = ++token, msg = $("sbs-input").value.trim() || "What's the weather in Pune tomorrow?";
     const city = parseCity(msg), w = fakeWeather(city), t0 = performance.now();
     [1, 2, 3].forEach((n) => { $("sbs-c" + n).innerHTML = ""; $("sbs-l" + n).innerHTML = ""; $("sbs-t" + n).textContent = "…"; bubble(n, "user", msg); });
+    emit("RUN_STARTED", "three apps, one question");
     const long = `Tomorrow in ${city} the maximum temperature is expected to be around ${w.max}°C, minimum ${w.min}°C. ${w.sky}, wind about ${w.wind} km/h. Next days: ${w.days.join(", ")}.`;
-
-    (async () => { // plain chatbot
+    (async () => {
       logChip(1, "POST /chat", "");
-      const wt = el("div", "wait", '<span class="spinner"></span><span>waiting… <b>0.0 s</b></span>'); $("sbs-c1").append(wt);
+      const wt = el("div", "row muted", '<span class="spinner"></span><span>waiting… <b>0.0 s</b></span>'); $("sbs-c1").append(wt);
       const tick = setInterval(() => { wt.querySelector("b").textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s"; }, 100);
       await sleep(3200); clearInterval(tick); if (t !== token) return;
       wt.remove(); bubble(1, "bot", long); logChip(1, "200 OK · one reply", ""); $("sbs-t1").textContent = "3.20 s";
     })();
-    (async () => { // + AG-UI
-      if (!(await toolPart(2, city, t, t0))) return;
-      logChip(2, "STATE_DELTA");
-      await stream(2, long, t); if (t === token) logChip(2, "RUN_FINISHED");
-    })();
-    (async () => { // + AG-UI + A2UI
+    (async () => { if (!(await toolPart(2, city, t, t0))) return; logChip(2, "STATE_DELTA"); await stream(2, long, t); if (t === token) logChip(2, "RUN_FINISHED"); })();
+    (async () => {
       if (!(await toolPart(3, city, t, t0))) return;
-      logChip(3, "STATE_DELTA · card", "b");
-      let msgs = weatherMessages({ city: `${city} · Tomorrow`, temp: `${w.max}°C`, sky: `${w.sky} · wind ${w.wind} km/h` });
-      let f = false;
-      const box = el("div", "surface"); box.dataset.label = "A2UI card"; box.style.margin = "10px 0 4px"; $("sbs-c3").append(box);
+      logChip(3, "STATE_DELTA · card", "v");
+      let msgs = weatherMessages({ city: `${city} · Tomorrow`, temp: `${w.max}°C`, sky: `${w.sky} · wind ${w.wind} km/h` }), f = false;
+      const box = el("div", "surface"); box.dataset.label = "A2UI card"; box.style.margin = "12px 0 4px"; $("sbs-c3").append(box);
       const draw = () => box.replaceChildren(renderSurface(buildSurface(msgs), onAction, LOOK));
       async function onAction(name) {
-        logChip(3, "action: " + name, "b"); await sleep(150); logChip(3, "RUN_STARTED");
-        await sleep(300);
+        logChip(3, "action: " + name, "v"); emit("CUSTOM", `A2UI action: ${name}`); await sleep(150); logChip(3, "RUN_STARTED"); await sleep(300);
         if (name === "show_week") {
           msgs = msgs.concat([
             { version: "1.0", updateComponents: { surfaceId: "weather", components: [
@@ -319,28 +456,26 @@
               { id: "week_row", component: "Row", children: ["d0", "d1", "d2", "d3", "d4"] },
               ...[0, 1, 2, 3, 4].map((i) => ({ id: "d" + i, component: "Text", variant: "caption", text: { "@path": `/week/${i}` } }))] } },
             { version: "1.0", updateDataModel: { surfaceId: "weather", path: "/week", value: w.days } }]);
-          logChip(3, "STATE_DELTA · +5 days", "b");
+          logChip(3, "STATE_DELTA · +5 days", "v");
         } else {
-          f = !f;
-          msgs = msgs.concat([{ version: "1.0", updateDataModel: { surfaceId: "weather", path: "/temp", value: f ? `${Math.round(w.max * 9 / 5 + 32)}°F` : `${w.max}°C` } }]);
-          logChip(3, "STATE_DELTA · data only", "b");
+          f = !f; msgs = msgs.concat([{ version: "1.0", updateDataModel: { surfaceId: "weather", path: "/temp", value: f ? `${Math.round(w.max * 9 / 5 + 32)}°F` : `${w.max}°C` } }]);
+          logChip(3, "STATE_DELTA · data only", "v");
         }
         draw(); flash(box); logChip(3, "RUN_FINISHED");
       }
-      draw();
-      await stream(3, `Here's tomorrow in ${city}.`, t); if (t === token) logChip(3, "RUN_FINISHED");
+      draw(); await stream(3, `Here's tomorrow in ${city}.`, t); if (t === token) logChip(3, "RUN_FINISHED");
     })();
   }
   $("sbs-send").onclick = sbsRun;
   $("sbs-input").addEventListener("keydown", (e) => { if (e.key === "Enter") sbsRun(); });
-  [1, 2, 3].forEach((n) => { $("sbs-c" + n).innerHTML = '<p class="small dim" style="margin:auto;text-align:center">Press <b>Send to all three</b></p>'; });
+  [1, 2, 3].forEach((n) => { $("sbs-c" + n).innerHTML = '<p class="muted" style="margin:auto;text-align:center">Press <b>Send to all three</b></p>'; });
 
-  /* ---------------- diagram builder (nodes with icons) ---------------- */
+  /* ================= diagrams ================= */
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; return e; };
   function buildDiagram(svg, { zones, nodes, edges, h = 270 }) {
-    svg.innerHTML = "";
-    zones.forEach((z) => { svg.append(svgEl("rect", { class: "zone", x: z.x, y: 12, width: z.w, height: h - 22, rx: 14 })); svg.append(svgEl("text", { class: "zone-label", x: z.x + 12, y: 30 }, z.label)); });
+    svg.innerHTML = `<defs><linearGradient id="pk-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ag)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs>`;
+    zones.forEach((z) => { svg.append(svgEl("rect", { class: "zone", x: z.x, y: 10, width: z.w, height: h - 20, rx: 16 })); svg.append(svgEl("text", { class: "zone-label", x: z.x + 14, y: 30 }, z.label)); });
     const byId = Object.fromEntries(nodes.map((n) => [n.id, n])), edgeEls = {}, nodeEls = {};
     edges.forEach(([a, b, bend]) => {
       const A = byId[a], B = byId[b];
@@ -348,31 +483,16 @@
       const l = svgEl("path", { class: "edge", d }); svg.append(l); edgeEls[`${a}|${b}`] = edgeEls[`${b}|${a}`] = l;
     });
     nodes.forEach((n) => {
-      const w = n.w || 140, hh = 50, x0 = n.x - w / 2;
-      const g = svgEl("g", { class: "nd" });
-      g.append(svgEl("rect", { x: x0, y: n.y - hh / 2, width: w, height: hh, rx: 11 }));
-      const icon = svgEl("g", { class: "nic", transform: `translate(${x0 + 10} ${n.y - 10}) scale(.84)` }); icon.innerHTML = P[n.ic] || ""; g.append(icon);
-      g.append(svgEl("text", { class: "lab", x: x0 + 38, y: n.y - 2 }, n.label));
-      g.append(svgEl("text", { class: "sub", x: x0 + 38, y: n.y + 13 }, n.sub));
+      const w = n.w || 140, hh = 50, x0 = n.x - w / 2, g = svgEl("g", { class: "nd" });
+      g.append(svgEl("rect", { x: x0, y: n.y - hh / 2, width: w, height: hh, rx: 12 }));
+      const icon = svgEl("g", { class: "nic", transform: `translate(${x0 + 11} ${n.y - 10}) scale(.84)` }); icon.innerHTML = P[n.ic] || ""; g.append(icon);
+      g.append(svgEl("text", { class: "lab", x: x0 + 39, y: n.y - 2 }, n.label));
+      g.append(svgEl("text", { class: "sub", x: x0 + 39, y: n.y + 13 }, n.sub));
       svg.append(g); nodeEls[n.id] = g;
     });
     return { byId, edgeEls, nodeEls };
   }
-  function hoverTips(diagram, edges, tipEl, tips) {
-    const show = (id) => {
-      Object.entries(diagram.nodeEls).forEach(([k, g]) => g.classList.toggle("on", k === id));
-      Object.values(diagram.edgeEls).forEach((e) => e.classList.remove("on"));
-      edges.filter(([a, b]) => a === id || b === id).forEach(([a, b]) => diagram.edgeEls[`${a}|${b}`].classList.add("on"));
-      const n = diagram.byId[id], [d, i, o] = tips[id];
-      tipEl.innerHTML = `<div class="tile-ic a">${ic(n.ic, "lg")}</div><div style="flex:1"><h3>${n.label}</h3><p>${d}</p>
-        <div class="row small" style="margin-top:10px"><span class="chip">${ic("arrow", "sm")}in: ${i}</span><span class="chip a">${ic("send", "sm")}out: ${o}</span></div></div>`;
-    };
-    Object.entries(diagram.nodeEls).forEach(([id, g]) => { g.addEventListener("mouseenter", () => show(id)); g.addEventListener("click", () => show(id)); });
-    return show;
-  }
-
-  /* ---------------- generic architecture ---------------- */
-  const ZONES = [{ x: 8, w: 304, label: "BROWSER" }, { x: 320, w: 100, label: "NETWORK" }, { x: 428, w: 352, label: "SERVER" }, { x: 788, w: 204, label: "OUTSIDE" }];
+  const ZONES = [{ x: 6, w: 306, label: "BROWSER" }, { x: 320, w: 100, label: "NETWORK" }, { x: 428, w: 352, label: "SERVER" }, { x: 788, w: 206, label: "OUTSIDE" }];
   const NODES = [
     { id: "ui", x: 85, y: 92, label: "Chat UI", sub: "what you see", ic: "chat" },
     { id: "render", x: 85, y: 205, label: "A2UI renderer", sub: "draws the UI", ic: "layout" },
@@ -387,38 +507,37 @@
   ];
   const EDGES = [["ui", "client"], ["render", "client"], ["client", "wire"], ["wire", "endpoint"], ["endpoint", "bridge"], ["bridge", "runner"], ["runner", "llm"], ["runner", "tool"], ["tool", "api"]];
   const ARCH_TIPS = {
-    ui: ["Where you type and read.", "your typing", "your message"],
-    render: ["Turns the agent's blueprint into real buttons and cards.", "A2UI blueprint", "native UI"],
-    client: ["Sends your message, listens to the event stream, updates the page.", "your message", "messages + state"],
-    wire: ["One request goes up. The reply stays open and streams events down.", "one request", "many events"],
-    endpoint: ["The door on the server: one URL, /agent.", "HTTP request", "event stream"],
-    bridge: ["Translates between AG-UI and Google ADK, both ways.", "AG-UI input", "AG-UI events"],
-    runner: ["Runs the loop: ask the LLM, run the tool it picks, repeat until done.", "your message", "text, tool calls, state"],
-    tool: ["Plain code that does real work and builds the UI blueprint.", "arguments", "data + blueprint"],
-    llm: ["The brain: understands you and decides the next step.", "the conversation", "text or a tool choice"],
-    api: ["Where real data lives.", "a request", "raw data"],
+    ui: ["Where you type and read.", "your typing", "your message"], render: ["Turns the agent's blueprint into real buttons and cards.", "A2UI blueprint", "native UI"],
+    client: ["Sends your message, listens to the stream, updates the page.", "your message", "messages + state"], wire: ["One request up. The reply stays open and streams events down.", "one request", "many events"],
+    endpoint: ["The door on the server: one URL, /agent.", "HTTP request", "event stream"], bridge: ["Translates between AG-UI and Google ADK, both ways.", "AG-UI input", "AG-UI events"],
+    runner: ["Runs the loop: ask the LLM, run the tool it picks, repeat until done.", "your message", "text, tool calls, state"], tool: ["Plain code that does real work and builds the UI blueprint.", "arguments", "data + blueprint"],
+    llm: ["The brain: understands you and decides the next step.", "the conversation", "text or a tool choice"], api: ["Where real data lives.", "a request", "raw data"],
   };
   const archD = buildDiagram($("arch-svg"), { zones: ZONES, nodes: NODES, edges: EDGES });
-  hoverTips(archD, EDGES, $("arch-tip"), ARCH_TIPS)("client");
+  (function hover() {
+    const show = (id) => {
+      Object.entries(archD.nodeEls).forEach(([k, g]) => g.classList.toggle("on", k === id));
+      Object.values(archD.edgeEls).forEach((e) => e.classList.remove("on"));
+      EDGES.filter(([a, b]) => a === id || b === id).forEach(([a, b]) => archD.edgeEls[`${a}|${b}`].classList.add("on"));
+      const n = archD.byId[id], [d, i, o] = ARCH_TIPS[id];
+      $("arch-tip").innerHTML = `<div class="tile c">${ic(n.ic, "lg")}</div><div style="flex:1"><h3>${n.label}</h3><p>${d}</p></div><span class="chip">${ic("arrow", "sm")}in: ${i}</span><span class="chip c">${ic("send", "sm")}out: ${o}</span>`;
+    };
+    Object.entries(archD.nodeEls).forEach(([id, g]) => { g.addEventListener("mouseenter", () => show(id)); g.addEventListener("click", () => show(id)); });
+    show("client");
+  })();
 
-  /* ---------------- step-by-step journeys ---------------- */
   function makeJourney(prefix, diagram, steps) {
-    const svg = $(prefix + "-svg");
-    const packet = svgEl("g", { class: "packet" });
-    packet.append(svgEl("circle", { class: "halo", r: 12 }), svgEl("circle", { r: 6 }));
+    const svg = $(prefix + "-svg"), packet = svgEl("g", { class: "packet" });
+    packet.append(svgEl("circle", { class: "halo", r: 13 }), svgEl("circle", { class: "core", r: 7 }));
     svg.append(packet);
     let step = 0, auto = null, anim = null, pos = { ...diagram.byId[steps[0].n] };
-    const place = (p) => packet.setAttribute("transform", `translate(${p.x} ${p.y - 34})`);
+    const place = (p) => packet.setAttribute("transform", `translate(${p.x} ${p.y - 36})`);
     place(pos);
     steps.forEach((s, i) => { const b = el("button"); b.title = s.t; b.onclick = () => { stop(); show(i); }; $(prefix + "-dots").append(b); });
     function move(target) {
-      cancelAnimationFrame(anim);
-      const from = { ...pos }, t0 = performance.now();
-      const tick = (now) => {
-        const k = Math.min(1, (now - t0) / 600), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        pos = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e }; place(pos);
-        if (k < 1) anim = requestAnimationFrame(tick);
-      };
+      cancelAnimationFrame(anim); const from = { ...pos }, t0 = performance.now();
+      const tick = (now) => { const k = Math.min(1, (now - t0) / 650), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        pos = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e }; place(pos); if (k < 1) anim = requestAnimationFrame(tick); };
       anim = requestAnimationFrame(tick);
     }
     function show(i) {
@@ -429,66 +548,51 @@
       diagram.edgeEls[`${prev.n}|${s.n}`]?.classList.add("on");
       move(n);
       [...$(prefix + "-dots").children].forEach((d, k) => { d.classList.toggle("on", k === step); d.classList.toggle("done", k < step); });
-      $(prefix + "-text").innerHTML = `<div class="jr-step"><div class="tile-ic a">${ic(n.ic, "lg")}</div><div><div class="n">Step ${step + 1} of ${steps.length} · ${esc(n.label)}</div><h3>${s.t}</h3><p>${s.p}</p>${s.file ? `<div class="filetag">${ic("file", "sm")}${esc(s.file)}</div>` : ""}</div></div>`;
-      $(prefix + "-facts").innerHTML = s.f.map(([i, k, v, plain]) => `<div class="fact">${ic(i)}<span class="k">${k}</span><span class="v ${plain ? "plain" : ""}">${esc(v)}</span></div>`).join("");
+      $(prefix + "-text").innerHTML = `<div class="jr-step"><div class="tile c">${ic(n.ic, "lg")}</div><div><div class="n">STEP ${step + 1} OF ${steps.length} · ${esc(n.label.toUpperCase())}</div><h3>${s.t}</h3><p>${s.p}</p>${s.file ? `<div class="filetag">${ic("file", "sm")}${esc(s.file)}</div>` : ""}</div></div>`;
+      $(prefix + "-facts").innerHTML = s.f.map(([i2, k, v, plain]) => `<div class="fact">${ic(i2)}<span class="k">${k}</span><span class="v ${plain ? "plain" : ""}">${esc(v)}</span></div>`).join("");
       $(prefix + "-prev").disabled = step === 0;
+      const evf = s.f.find((f) => f[1] === "Event"); if (evf && i !== 0) emit(evf[2].split(" ")[0], s.t);
     }
     const stop = () => { clearInterval(auto); auto = null; $(prefix + "-auto").innerHTML = `${ic("play", "sm")}Auto`; };
     $(prefix + "-next").onclick = () => { stop(); show(step === steps.length - 1 ? 0 : step + 1); };
     $(prefix + "-prev").onclick = () => { stop(); show(step - 1); };
-    $(prefix + "-auto").onclick = () => {
-      if (auto) return stop();
-      $(prefix + "-auto").innerHTML = `${ic("pause", "sm")}Pause`;
-      if (step === steps.length - 1) show(0);
-      auto = setInterval(() => (step >= steps.length - 1 ? stop() : show(step + 1)), 3800);
-    };
+    $(prefix + "-auto").onclick = () => { if (auto) return stop(); $(prefix + "-auto").innerHTML = `${ic("pause", "sm")}Pause`; if (step === steps.length - 1) show(0); auto = setInterval(() => (step >= steps.length - 1 ? stop() : show(step + 1)), 3800); };
     Object.entries(diagram.nodeEls).forEach(([id, g]) => g.addEventListener("click", () => { const i = steps.findIndex((s) => s.n === id); if (i >= 0) { stop(); show(i); } }));
     show(0);
   }
 
-  // Generic weather example. Facts: [icon, label, value, plainText?]
   const WEATHER = [
     { n: "ui", t: "You type a question", p: "Just text in a box.", f: [["chat", "You type", "What's the weather in Pune tomorrow?", 1]] },
     { n: "client", t: "The client packs a run", p: "Your message, plus which chat it belongs to.", f: [["send", "Sends", "RunAgentInput"], ["list", "Contains", "threadId · messages · state"]] },
     { n: "wire", t: "One request, line stays open", p: "Events will stream back on the same line.", f: [["send", "Request", "POST /agent"], ["wire", "Reply", "event stream (SSE)"]] },
-    { n: "endpoint", t: "Server says \"started\"", p: "So the page can show progress straight away.", f: [["zap", "Event", "RUN_STARTED"], ["eye", "You see", "agent is working…", 1]] },
+    { n: "endpoint", t: "Server says \"started\"", p: "So the page shows progress straight away.", f: [["zap", "Event", "RUN_STARTED"], ["eye", "You see", "agent is working…", 1]] },
     { n: "bridge", t: "Translated for Google ADK", p: "The chat becomes an ADK session.", f: [["swap", "From", "AG-UI message"], ["arrow", "To", "ADK session + message"]] },
     { n: "llm", t: "The LLM decides", p: "It can't know the weather, so it picks a tool.", f: [["spark", "Decides", "call get_weather"], ["list", "With", "city = \"Pune\""]] },
     { n: "bridge", t: "You see it happening", p: "The tool choice streams to the page right away.", f: [["zap", "Event", "TOOL_CALL_START"], ["eye", "You see", "Checking the weather…", 1]] },
     { n: "tool", t: "The tool runs", p: "Plain code, not the model.", f: [["tool", "Calls", "get_weather(city=\"Pune\")"]] },
     { n: "api", t: "Real data comes back", p: "From the weather service.", f: [["globe", "Asks", "forecast for Pune"], ["database", "Gets back", "31°C · sunny · wind 12 km/h", 1]] },
-    { n: "tool", t: "Tool saves data and builds the card", p: "Shared state + an A2UI blueprint.", f: [["database", "Saves", "state.weather"], ["layout", "Builds", "A2UI card → state.a2ui"]] },
-    { n: "wire", t: "Changes and reply stream down", p: "Only what changed is sent.", f: [["sync", "Event", "STATE_DELTA"], ["text", "Event", "TEXT_MESSAGE_* · RUN_FINISHED"]] },
+    { n: "tool", t: "Saves data and builds the card", p: "Shared state + an A2UI blueprint.", f: [["database", "Saves", "state.weather"], ["layout", "Builds", "A2UI card → state.a2ui"]] },
+    { n: "wire", t: "Changes and reply stream down", p: "Only what changed is sent.", f: [["sync", "Event", "STATE_DELTA"], ["text", "Then", "TEXT_MESSAGE_* · RUN_FINISHED"]] },
     { n: "render", t: "The card appears", p: "Drawn with the app's own parts.", f: [["layout", "Draws", "Card · Text · Button"], ["eye", "You see", "Pune · 31°C · [Next 5 days]", 1]] },
     { n: "ui", t: "You tap a button, and it loops", p: "The tap goes back as a new run.", f: [["send", "Sends", "action: show_week"], ["sync", "Then", "back to step 2", 1]] },
   ];
   makeJourney("jr", buildDiagram($("jr-svg"), { zones: ZONES, nodes: NODES, edges: EDGES }), WEATHER);
 
-  /* ---------------- case study: maze + before/after ---------------- */
-  const PAGES = [["home", "Home", 1], ["film", "Movie", 2], ["calendar", "Date", 1], ["pin", "Cinema", 2], ["clock", "Time", 1],
-    ["users", "People", 1], ["seat", "Seats", 4], ["cup", "Snacks", 2], ["tag", "Offer", 2], ["card", "Payment", 3], ["ticket", "Ticket", 1]];
-  const drawMaze = () => {
-    $("maze").innerHTML = PAGES.map(([i, t], k) => `${k ? `<span class="ar">${ic("arrow", "sm")}</span>` : ""}<div class="pg">${ic(i)}${t}</div>`).join("");
-    $("mz-pages").textContent = "0"; $("mz-clicks").textContent = "0";
-  };
+  /* ================= case study ================= */
+  const PAGES = [["home", "Home", 1], ["film", "Movie", 2], ["calendar", "Date", 1], ["pin", "Cinema", 2], ["clock", "Time", 1], ["users", "People", 1],
+    ["seat", "Seats", 4], ["cup", "Snacks", 2], ["tag", "Offer", 2], ["card", "Payment", 3], ["ticket", "Ticket", 1]];
+  const drawMaze = () => { $("maze").innerHTML = PAGES.map(([i, t], k) => `${k ? `<span class="ar">${ic("arrow", "sm")}</span>` : ""}<div class="pg glass">${ic(i, "lg")}${t}</div>`).join(""); $("mz-pages").textContent = "0"; $("mz-clicks").textContent = "0"; };
   drawMaze();
   let mz = false;
   $("mz-play").onclick = async () => {
     if (mz) return; mz = true; drawMaze();
     const pgs = [...$("maze").querySelectorAll(".pg")]; let clicks = 0;
-    for (let k = 0; k < PAGES.length; k++) {
-      pgs.forEach((p) => p.classList.remove("on")); pgs[k].classList.add("on");
-      clicks += PAGES[k][2]; $("mz-pages").textContent = k + 1; $("mz-clicks").textContent = clicks;
-      await sleep(450);
-    }
+    for (let k = 0; k < PAGES.length; k++) { pgs.forEach((p) => p.classList.remove("on")); pgs[k].classList.add("on"); clicks += PAGES[k][2]; $("mz-pages").textContent = k + 1; $("mz-clicks").textContent = clicks; await sleep(420); }
     mz = false;
   };
-  $("vs-before").innerHTML = PAGES.map(([i, t]) => `<span class="s">${ic(i)}${t}</span>`).join("");
-  $("vs-after").innerHTML = [["layout", "Show cards"], ["seat", "Seat map"], ["cup", "Snacks & code"], ["check", "Confirm"], ["ticket", "E-ticket"], ["list", "My bookings"]]
-    .map(([i, t]) => `<span class="s">${ic(i)}${t}</span>`).join("");
+  $("vs-before").innerHTML = PAGES.map(([i, t]) => `<span class="s">${ic(i, "sm")}${t}</span>`).join("");
+  $("vs-after").innerHTML = [["layout", "Show cards"], ["seat", "Seat map"], ["cup", "Snacks & code"], ["check", "Confirm"], ["ticket", "E-ticket"], ["list", "My bookings"]].map(([i, t]) => `<span class="s">${ic(i, "sm")}${t}</span>`).join("");
 
-  /* ---------------- case study: the booking journey ---------------- */
-  const CB_ZONES = [{ x: 8, w: 304, label: "BROWSER" }, { x: 320, w: 100, label: "NETWORK" }, { x: 428, w: 352, label: "SERVER" }, { x: 788, w: 204, label: "OUTSIDE" }];
   const CB_NODES = [
     { id: "ui", x: 85, y: 92, label: "You", sub: "chat box", ic: "user" },
     { id: "render", x: 85, y: 205, label: "Cards & seats", sub: "A2UI renderer", ic: "layout" },
@@ -516,9 +620,10 @@
     { n: "guard", t: "The guard checks", p: "Booking is blocked unless payment was approved.", f: [["shield", "Checks", "confirm_payment approved?"], ["check", "Result", "allowed", 1]], file: "app/guards.py" },
     { n: "render", t: "Your e-ticket", p: "Booked, shown as a ticket, saved to My bookings.", f: [["tool", "Calls", "book_tickets()"], ["ticket", "You see", "e-ticket + booking reference", 1], ["list", "Also", "listed in My bookings", 1]], file: "app/checkout.py · web/bookings.js" },
   ];
-  makeJourney("cb", buildDiagram($("cb-svg"), { zones: CB_ZONES, nodes: CB_NODES, edges: CB_EDGES }), CB);
+  makeJourney("cb", buildDiagram($("cb-svg"), { zones: ZONES, nodes: CB_NODES, edges: CB_EDGES }), CB);
 
-  /* ---------------- start ---------------- */
+  /* ================= start ================= */
   const start = parseInt(location.hash.slice(2), 10);
-  go(start ? start - 1 : 0);
+  current = -1; go(start ? start - 1 : 0);
+  emit("RUN_STARTED", "deck connected");
 })();
