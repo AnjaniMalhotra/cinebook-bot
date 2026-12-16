@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beyond the Chat Box: AG-UI &amp; A2UI</title>
+  <meta name="description" content="An interactive introduction to AG-UI and A2UI: how an AI agent gets a real user interface, component by component." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="grid"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+  <header class="hud-top">
+    <div class="brand"><span class="logo"></span>AG-UI <span class="x">×</span> A2UI</div>
+    <div class="chapter" id="chapter"></div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="btn-overview" title="All slides (O)" aria-label="All slides">▦</button>
+      <button class="icon-btn" id="btn-full" title="Full screen (F)" aria-label="Full screen">⤢</button>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+
+    <!-- 1 ─ TITLE -->
+    <section class="slide" data-title="Beyond the chat box" data-chapter="Welcome">
+      <div class="inner">
+        <div class="title-wrap">
+          <div>
+            <div class="eyebrow">Agent UI Layer</div>
+            <h1>Beyond the<br /><span class="grad">chat box</span></h1>
+            <p class="lead">How an AI agent gets a <b>real user interface</b>: live progress, buttons, cards and forms instead of a wall of text. Two open protocols make that possible: <b class="c-cyan">AG-UI</b> and <b class="c-violet">A2UI</b>.</p>
+            <div class="meta-row">
+              <span class="pill c">AG-UI · the live connection</span>
+              <span class="pill v">A2UI · UI as data</span>
+              <span class="pill p">Google ADK · the agent</span>
+            </div>
+            <p class="small muted" style="margin-top:26px">Use <span class="pill">←</span> <span class="pill">→</span> or swipe to move. <span class="pill">O</span> shows every slide.</p>
+          </div>
+          <div class="hero-stage" aria-hidden="true">
+            <div class="hero-chips">
+              <span class="pill c" style="left:2%;top:6%">RUN_STARTED</span>
+              <span class="pill a" style="right:0;top:14%;animation-delay:-2s">TOOL_CALL_START</span>
+              <span class="pill l" style="left:0;bottom:16%;animation-delay:-4s">STATE_DELTA</span>
+              <span class="pill v" style="right:4%;bottom:6%;animation-delay:-1s">updateComponents</span>
+              <span class="pill c" style="left:30%;bottom:0;animation-delay:-3s">TEXT_MESSAGE_CONTENT</span>
+            </div>
+            <div class="hero-chat">
+              <div class="small muted mono">plain chatbot</div>
+              <div class="bubble user">Weather in Pune tomorrow?</div>
+              <div class="bubble bot">Tomorrow in Pune the maximum temperature is expected to be around 31°C with mostly sunny skies, a light breeze from the west at 12 km/h, humidity near 40%, and no rain is expected during the day…</div>
+            </div>
+            <div class="hero-ui">
+              <div class="small mono c-violet">agent-built UI</div>
+              <div class="bubble user">Weather in Pune tomorrow?</div>
+              <div class="a2-card" style="margin-top:8px">
+                <div class="a2-row" style="justify-content:space-between"><p class="a2-text h2">Pune · Tomorrow</p><span style="font-size:30px">☀️</span></div>
+                <p class="a2-text h1">31°C</p>
+                <p class="a2-text caption">Sunny · wind 12 km/h · no rain</p>
+                <div class="a2-row" style="margin-top:8px"><span class="a2-btn primary">Next 5 days</span><span class="a2-btn">°F</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 ─ ROADMAP -->
+    <section class="slide" data-title="The journey today" data-chapter="Welcome">
+      <div class="inner">
+        <div class="eyebrow">Roadmap</div>
+        <h2>The journey today</h2>
+        <p class="lead">Click any stop to jump there. The <span class="c-cyan">★</span> stops are the deep dives: we follow one message through every component.</p>
+        <div class="road" id="roadmap"></div>
+        <div class="legend">
+          <span class="pill c">cyan = AG-UI events</span><span class="pill v">violet = A2UI</span><span class="pill l">lime = shared state</span>
+          <span class="pill a">amber = tools / code</span><span class="pill p">pink = the LLM</span><span class="pill b">blue = the browser</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 ─ PROBLEM -->
+    <section class="slide" data-title="The chat-box ceiling" data-chapter="1 · The problem" data-anchor="problem">
+      <div class="inner">
+        <div class="eyebrow p">Chapter 1 · The problem</div>
+        <h2>The chat-box ceiling</h2>
+        <p class="lead">Agents can now <i>do</i> things: call APIs, look up data, take actions. But most apps still talk to them through one text box. Five things break:</p>
+        <div class="grid3">
+          <div class="card pain"><div class="ico">⏳</div><div><h3>Waiting in silence</h3><p>You ask, then stare at a spinner. Is it thinking? Calling an API? Stuck? You can't tell.</p></div></div>
+          <div class="card pain"><div class="ico">📜</div><div><h3>Walls of text</h3><p>A 5-day forecast, a list of flights, a bill: all squeezed into paragraphs you have to read line by line.</p></div></div>
+          <div class="card pain"><div class="ico">✋</div><div><h3>No safe "are you sure?"</h3><p>Before sending an email or paying, the agent should stop and ask. A chat box has no proper way to pause.</p></div></div>
+          <div class="card pain"><div class="ico">🧠</div><div><h3>Two separate memories</h3><p>The agent knows things (city, cart, choices) that the app on screen doesn't, and the other way round.</p></div></div>
+          <div class="card pain"><div class="ico">🔌</div><div><h3>Everyone wires it differently</h3><p>Each team invents its own JSON, websockets and parsing. Nothing works with anything else.</p></div></div>
+          <div class="card pain glow-c"><div class="ico">💡</div><div><h3>What we want</h3><p>A <b class="c-cyan">standard live connection</b> between agent and app, and a <b class="c-violet">standard way to describe UI</b>.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 ─ PROTOCOL MAP -->
+    <section class="slide" data-title="Where AG-UI and A2UI fit" data-chapter="1 · The problem">
+      <div class="inner">
+        <div class="eyebrow">The agent protocol family</div>
+        <h2>An agent talks to three kinds of things</h2>
+        <p class="lead">Each kind of conversation has its own open protocol. Click a node.</p>
+        <div class="stack-wrap">
+          <div class="orbit" id="orbit">
+            <svg viewBox="0 0 100 82" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="50" y1="37" x2="16" y2="14" stroke="#fbbf24" />
+              <line x1="50" y1="37" x2="84" y2="14" stroke="#60a5fa" />
+              <line x1="50" y1="37" x2="50" y2="72" stroke="#22d3ee" />
+              <line x1="50" y1="72" x2="84" y2="68" stroke="#a78bfa" />
+            </svg>
+            <div class="core">The<br />Agent</div>
+            <button class="node" data-k="mcp" style="left:16%;top:17%;color:var(--amber)"><b>MCP</b><span>agent ↔ tools &amp; data</span></button>
+            <button class="node" data-k="a2a" style="left:84%;top:17%;color:var(--blue)"><b>A2A</b><span>agent ↔ other agents</span></button>
+            <button class="node on" data-k="agui" style="left:50%;top:88%;color:var(--cyan)"><b>AG-UI</b><span>agent ↔ your app</span></button>
+            <button class="node" data-k="a2ui" style="left:86%;top:83%;color:var(--violet)"><b>A2UI</b><span>what UI to draw</span></button>
+          </div>
+          <div class="card detail-box" id="orbit-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 ─ WHAT IS AG-UI -->
+    <section class="slide" data-title="What is AG-UI?" data-chapter="2 · AG-UI" data-anchor="agui">
+      <div class="inner">
+        <div class="eyebrow">Chapter 2 · AG-UI</div>
+        <h2>AG-UI: the <span class="c-cyan">Agent–User Interaction</span> protocol</h2>
+        <p class="lead">An open, event-based standard for how an agent backend and a user-facing app talk to each other, while the agent is still working.</p>
+        <div class="grid2">
+          <div class="card glow-c">
+            <div class="fact"><span class="k">Introduced by</span><span><b>CopilotKit</b>, in May 2025, as an open-source (MIT) protocol</span></div>
+            <div class="fact"><span class="k">The idea</span><span>The app sends <b>one HTTP POST</b>. The agent answers with a <b>stream of small events</b> (Server-Sent Events) until the run ends.</span></div>
+            <div class="fact"><span class="k">Event types</span><span>About 16 standard events: lifecycle, text, tool calls, state, plus raw and custom events.</span></div>
+            <div class="fact"><span class="k">Works with</span><span>Google ADK, LangGraph, CrewAI, Mastra, Pydantic AI, LlamaIndex, AG2 and more, on the back end. Any web or mobile app in front.</span></div>
+            <div class="fact"><span class="k">Our stack</span><span><span class="pill">google-adk</span> + <span class="pill c">ag-ui-adk</span> on the server, <span class="pill b">@ag-ui/client</span> in the browser</span></div>
+          </div>
+          <div class="stack">
+            <div class="big-quote">Think of it as a <span class="c-cyan">live commentary</span> on what the agent is doing, not a single final answer.</div>
+            <div class="links">
+              <a class="link-card" href="https://docs.ag-ui.com" target="_blank" rel="noopener"><span>AG-UI documentation<small>docs.ag-ui.com · concepts, events, SDKs</small></span><span class="arrow">↗</span></a>
+              <a class="link-card" href="https://github.com/ag-ui-protocol/ag-ui" target="_blank" rel="noopener"><span>AG-UI on GitHub<small>github.com/ag-ui-protocol/ag-ui</small></span><span class="arrow">↗</span></a>
+              <a class="link-card" href="https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/adk-middleware" target="_blank" rel="noopener"><span>ADK ↔ AG-UI bridge (ag-ui-adk)<small>official examples for Google ADK</small></span><span class="arrow">↗</span></a>
+              <a class="link-card" href="https://docs.copilotkit.ai" target="_blank" rel="noopener"><span>CopilotKit docs<small>the team behind AG-UI · React components on top of it</small></span><span class="arrow">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 ─ EVENT EXPLORER -->
+    <section class="slide" data-title="AG-UI events explorer" data-chapter="2 · AG-UI">
+      <div class="inner">
+        <div class="eyebrow">Interactive · the event vocabulary</div>
+        <h2>Everything is an <span class="c-cyan">event</span></h2>
+        <p class="lead">Pick a family, then an event, to see what it means and what it looks like on the wire. Or press <b>Play a run</b> to watch a whole run stream in.</p>
+        <div class="grid2">
+          <div>
+            <div class="tabs" id="ev-tabs"></div>
+            <div class="ev-list" id="ev-list"></div>
+          </div>
+          <div class="stack">
+            <div><div class="code-title"><span id="ev-name">event</span><span>JSON on the wire</span></div><pre class="code wrap" id="ev-json"></pre></div>
+            <div>
+              <div class="code-title"><span>SSE stream · <span class="c-cyan">GET-style live feed</span></span><span><button class="btn" id="ev-play">▶ Play a run</button></span></div>
+              <div class="terminal" id="ev-term"><span class="muted">Press "Play a run"…</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 ─ RUN AGENT INPUT -->
+    <section class="slide" data-title="What the app sends: RunAgentInput" data-chapter="2 · AG-UI">
+      <div class="inner">
+        <div class="eyebrow">Interactive · the request</div>
+        <h2>Going in: one <span class="c-cyan">RunAgentInput</span></h2>
+        <p class="lead">Every run starts with the app POSTing this JSON. Events come back. Click each field.</p>
+        <div class="fields">
+          <div>
+            <div class="code-title"><span>POST /agent · Accept: text/event-stream</span><span>click a field</span></div>
+            <pre class="code json-click" id="rai"></pre>
+          </div>
+          <div class="card glow-c" id="rai-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 ─ WHAT IS A2UI -->
+    <section class="slide" data-title="What is A2UI?" data-chapter="3 · A2UI" data-anchor="a2ui">
+      <div class="inner">
+        <div class="eyebrow v">Chapter 3 · A2UI</div>
+        <h2>A2UI: <span class="c-violet">Agent-to-User Interface</span></h2>
+        <p class="lead">An open format for an agent to <b>describe</b> a screen as JSON. The app draws it with <b>its own</b> trusted components. The agent never sends code.</p>
+        <div class="grid2">
+          <div class="card glow-v">
+            <div class="fact"><span class="k">Introduced by</span><span><b>Google</b>, open-sourced in December 2025 (Apache 2.0). CopilotKit was a launch partner.</span></div>
+            <div class="fact"><span class="k">The idea</span><span>A <b>flat list of components</b> (each with an id) + a separate <b>data model</b>. The app maps each component name to a native widget.</span></div>
+            <div class="fact"><span class="k">Safe</span><span>Only components in the app's <b>catalog</b> can appear. Unknown ones are refused, so no script ever runs.</span></div>
+            <div class="fact"><span class="k">LLM-friendly</span><span>Flat and streamable. One component can be replaced by its id without resending the screen.</span></div>
+            <div class="fact"><span class="k">Anywhere</span><span>Same JSON → React, Angular, Lit, Flutter… It travels over <b class="c-cyan">AG-UI</b>, A2A or any transport.</span></div>
+          </div>
+          <div class="stack">
+            <div class="big-quote">AG-UI is the <span class="c-cyan">phone line</span>.<br />A2UI is the <span class="c-violet">blueprint</span> sent over it.</div>
+            <div class="links">
+              <a class="link-card" href="https://a2ui.org" target="_blank" rel="noopener"><span>A2UI specification<small>a2ui.org · messages, catalogs, data binding, actions</small></span><span class="arrow">↗</span></a>
+              <a class="link-card" href="https://github.com/google/A2UI" target="_blank" rel="noopener"><span>A2UI on GitHub<small>github.com/google/A2UI · spec + renderers</small></span><span class="arrow">↗</span></a>
+              <a class="link-card" href="https://google.github.io/adk-docs/" target="_blank" rel="noopener"><span>Google ADK documentation<small>agents, tools, state, callbacks · A2UI &amp; AG-UI integrations</small></span><span class="arrow">↗</span></a>
+            </div>
+            <p class="note">This course uses A2UI spec <b>v1.0</b> via <span class="mono">a2ui-agent-sdk</span>. Some older tutorials show v0.8 message names (<span class="mono">surfaceUpdate</span>, <span class="mono">beginRendering</span>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 ─ A2UI PLAYGROUND -->
+    <section class="slide" data-title="A2UI playground" data-chapter="3 · A2UI">
+      <div class="inner">
+        <div class="eyebrow v">Interactive · anatomy of a surface</div>
+        <h2>Three messages draw a screen</h2>
+        <p class="lead">Change the <b class="c-lime">data</b> on the right: only <span class="mono c-lime">updateDataModel</span> changes, the components stay the same. Click the card's buttons to see what goes <i>back</i> to the agent.</p>
+        <div class="play">
+          <div>
+            <div class="code-title"><span>A2UI v1.0 messages (from the agent)</span><span class="c-lime" id="pg-changed"></span></div>
+            <pre class="code" id="pg-json" style="max-height:470px"></pre>
+          </div>
+          <div class="stack">
+            <div class="surface" data-label="surface: weather" id="pg-surface"></div>
+            <div class="card">
+              <div class="controls">
+                <label for="pg-city">/city</label><input class="field" id="pg-city" value="Pune" />
+                <label for="pg-temp">/temp</label><input type="range" id="pg-temp" min="-5" max="45" value="31" />
+                <label for="pg-sky">/sky</label>
+                <select class="field" id="pg-sky"><option>Sunny</option><option>Cloudy</option><option>Rain</option><option>Storm</option></select>
+              </div>
+              <div class="row" style="margin-top:12px">
+                <button class="btn r" id="pg-evil">Send an unknown "&lt;Script&gt;" component</button>
+                <button class="btn ghost" id="pg-reset">Reset</button>
+              </div>
+            </div>
+            <div class="out-box" id="pg-out"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 ─ SIDE BY SIDE -->
+    <section class="slide" data-title="Same question, three apps" data-chapter="4 · Side by side" data-anchor="sbs">
+      <div class="inner top">
+        <div class="eyebrow">Chapter 4 · Interactive · the wow moment</div>
+        <h2>Same question, <span class="grad">three apps</span></h2>
+        <p class="lead" style="margin-bottom:12px">Type any city and send. Watch what the user sees, and the network log underneath each one.</p>
+        <div class="sbs-bar">
+          <input class="field" id="sbs-input" value="What's the weather in Pune tomorrow?" aria-label="Message" />
+          <button class="btn" id="sbs-send">▶ Send to all three</button>
+          <label class="small muted"><input type="checkbox" id="sbs-slow" /> slow motion</label>
+        </div>
+        <div class="sbs">
+          <div class="sbs-col c1">
+            <div class="sbs-head"><b>① Plain chatbot</b><span class="pill">request → response</span></div>
+            <div class="sbs-chat" id="sbs-c1"></div>
+            <div class="sbs-log" id="sbs-l1"></div>
+            <div class="sbs-foot"><span>first feedback <b id="sbs-t1">–</b></span><span>user can <b>only re-type</b></span></div>
+          </div>
+          <div class="sbs-col c2">
+            <div class="sbs-head"><b>② + AG-UI</b><span class="pill c">event stream</span></div>
+            <div class="sbs-chat" id="sbs-c2"></div>
+            <div class="sbs-log" id="sbs-l2"></div>
+            <div class="sbs-foot"><span>first feedback <b id="sbs-t2">–</b></span><span>user <b>sees progress</b></span></div>
+          </div>
+          <div class="sbs-col c3">
+            <div class="sbs-head"><b>③ + AG-UI + A2UI</b><span class="pill v">events + UI</span></div>
+            <div class="sbs-chat" id="sbs-c3"></div>
+            <div class="sbs-log" id="sbs-l3"></div>
+            <div class="sbs-foot"><span>first feedback <b id="sbs-t3">–</b></span><span>user <b>clicks, not types</b></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 ─ WHAT CHANGED -->
+    <section class="slide" data-title="What each layer added" data-chapter="4 · Side by side">
+      <div class="inner">
+        <div class="eyebrow">Recap of the demo</div>
+        <h2>What each layer added</h2>
+        <div class="tbl-wrap">
+          <table class="cmp">
+            <tr><th></th><th>① Plain chatbot</th><th class="c-cyan">② + AG-UI</th><th class="c-violet">③ + AG-UI + A2UI</th></tr>
+            <tr><td>Wire</td><td>1 request → 1 JSON reply</td><td>1 request → many events (SSE)</td><td>same events; UI rides inside <span class="mono">STATE_DELTA</span></td></tr>
+            <tr><td>While waiting</td><td>Spinner, no idea what's happening</td><td>"🔧 get_weather…" chip, text appears word by word</td><td>same, then a card appears</td></tr>
+            <tr><td>Result looks like</td><td>A paragraph</td><td>A paragraph (streamed)</td><td>A native card with numbers, icon and buttons</td></tr>
+            <tr><td>Next action</td><td>Type a new question</td><td>Type a new question</td><td>Click <b>Next 5 days</b> → an action event goes back</td></tr>
+            <tr><td>App knows the data?</td><td>No, only text</td><td>Yes, via shared state</td><td>Yes, and the UI is bound to it</td></tr>
+            <tr><td>Who draws the UI</td><td>—</td><td>Your app (hand-coded)</td><td>Your app's components, chosen by the agent</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 ─ HIGH-LEVEL ARCHITECTURE -->
+    <section class="slide" data-title="High-level architecture" data-chapter="5 · Architecture" data-anchor="arch">
+      <div class="inner">
+        <div class="eyebrow">Chapter 5 · The big picture</div>
+        <h2>The architecture in one picture</h2>
+        <p class="lead">Four zones, ten components. Hover or tap any box to see its single job.</p>
+        <svg class="diagram" id="arch-svg" viewBox="0 0 1000 270" role="img" aria-label="Architecture diagram"></svg>
+        <div class="card arch-tip" id="arch-tip"></div>
+      </div>
+    </section>
+
+    <!-- 13 ─ JOURNEY -->
+    <section class="slide" data-title="★ The journey of one message" data-chapter="5 · Architecture">
+      <div class="inner top">
+        <div class="eyebrow">★ Deep dive · step by step</div>
+        <h2>The journey of one message</h2>
+        <p class="lead" style="margin-bottom:6px">"<span class="c-blue">What's the weather in Pune tomorrow?</span>" Follow the glowing packet. Watch how the <b>shape of the data</b> changes at every component.</p>
+        <svg class="diagram" id="jr-svg" viewBox="0 0 1000 270" role="img" aria-label="Message journey diagram"></svg>
+        <div class="shape-trail" id="jr-trail"></div>
+        <div class="journey">
+          <div class="card step-body" id="jr-text"></div>
+          <div><div class="code-title"><span id="jr-code-title"></span><span>the data right now</span></div><pre class="code wrap" id="jr-code" style="max-height:300px"></pre></div>
+        </div>
+        <div class="journey-controls">
+          <div class="row"><button class="btn ghost" id="jr-prev">← Back</button><button class="btn" id="jr-next">Next step →</button><button class="btn ghost" id="jr-auto">▶ Auto-play</button></div>
+          <div class="dots" id="jr-dots"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 ─ INSIDE THE CLIENT -->
+    <section class="slide" data-title="★ Inside the browser: the AG-UI client" data-chapter="5 · Architecture">
+      <div class="inner top">
+        <div class="eyebrow b" style="color:var(--blue)">★ Component breakdown · the browser</div>
+        <h2>Inside the AG-UI client</h2>
+        <p class="lead" style="margin-bottom:4px">Raw bytes arrive. Five stages later, your screen changes. Feed events in one at a time and watch each stage.</p>
+        <div class="row"><button class="btn" id="cp-next">Feed next event ▶</button><button class="btn ghost" id="cp-reset">Reset</button><span class="small muted" id="cp-count"></span></div>
+        <div class="proc" id="cp-stages"></div>
+        <div class="panes">
+          <div><div class="code-title"><span>run.messages</span><span class="c-cyan">→ chat</span></span></div><pre class="code wrap" id="cp-msgs" style="min-height:120px"></pre></div>
+          <div><div class="code-title"><span>run.state</span><span class="c-lime">→ shared state</span></div><pre class="code wrap" id="cp-state" style="min-height:120px"></pre></div>
+          <div><div class="code-title"><span>what the user sees</span><span class="c-blue">→ DOM</span></div><div class="card" id="cp-view" style="min-height:120px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15 ─ INSIDE THE SERVER -->
+    <section class="slide" data-title="★ Inside the server: ADK ↔ AG-UI bridge" data-chapter="5 · Architecture">
+      <div class="inner">
+        <div class="eyebrow a">★ Component breakdown · the server</div>
+        <h2>Inside the server: the translator</h2>
+        <p class="lead">ADK speaks <b>ADK events</b>. Browsers speak <b>AG-UI events</b>. <span class="mono c-cyan">ag-ui-adk</span> translates every one, live.</p>
+        <div class="grid2">
+          <div>
+            <div class="code-title"><span>server.py · a complete weather agent</span><span>Python</span></div>
+            <pre class="code" id="srv-code"></pre>
+          </div>
+          <div class="tbl-wrap">
+            <table class="map-table">
+              <tr><th>Inside ADK</th><th></th><th>Goes out as AG-UI</th></tr>
+              <tr><td>run begins</td><td class="arrow">→</td><td><span class="pill c">RUN_STARTED</span></td></tr>
+              <tr><td>model text (in pieces)</td><td class="arrow">→</td><td><span class="pill c">TEXT_MESSAGE_START · CONTENT… · END</span></td></tr>
+              <tr><td><span class="mono">function_call</span> part</td><td class="arrow">→</td><td><span class="pill a">TOOL_CALL_START · ARGS · END</span></td></tr>
+              <tr><td><span class="mono">function_response</span> part</td><td class="arrow">→</td><td><span class="pill a">TOOL_CALL_RESULT</span></td></tr>
+              <tr><td><span class="mono">actions.state_delta</span></td><td class="arrow">→</td><td><span class="pill l">STATE_DELTA</span> (JSON Patch)</td></tr>
+              <tr><td>call to a <b>browser</b> tool</td><td class="arrow">→</td><td><span class="pill a">TOOL_CALL_*</span> then the run ends and waits</td></tr>
+              <tr><td>final event</td><td class="arrow">→</td><td><span class="pill c">RUN_FINISHED</span></td></tr>
+              <tr><td>exception</td><td class="arrow">→</td><td><span class="pill" style="color:var(--red)">RUN_ERROR</span></td></tr>
+            </table>
+            <p class="note">The <b>threadId</b> from the browser becomes the ADK <b>session</b>, so the agent remembers the conversation between runs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 ─ HOW THE AGENT CREATES UI -->
+    <section class="slide" data-title="★ How the agent creates UI" data-chapter="5 · Architecture">
+      <div class="inner">
+        <div class="eyebrow v">★ The brain behind the UI</div>
+        <h2>Who decides what the screen looks like?</h2>
+        <p class="lead">The LLM decides <b class="c-pink">what</b> to show. Something has to turn that into a valid screen. Compare three ways:</p>
+        <div class="tabs" id="ap-tabs"></div>
+        <div id="ap-flow" class="flowline"></div>
+        <div class="pros" id="ap-pros"></div>
+      </div>
+    </section>
+
+    <!-- 17 ─ SHARED STATE -->
+    <section class="slide" data-title="Shared state" data-chapter="5 · Architecture">
+      <div class="inner">
+        <div class="eyebrow l">Concept · shared state</div>
+        <h2>One <span class="c-lime">state</span>, two sides</h2>
+        <p class="lead">The agent's session state and the app's state stay in sync. The agent sends <b>only what changed</b> as a JSON Patch (<span class="mono">STATE_DELTA</span>). The app sends its state back in the next request.</p>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn l" data-st="city">Agent tool: save the city</button>
+          <button class="btn l" data-st="forecast">Agent tool: save the forecast</button>
+          <button class="btn" data-st="unit">User: switch to °F in the app</button>
+          <button class="btn ghost" data-st="reset">Reset</button>
+        </div>
+        <div class="grid3">
+          <div><div class="code-title"><span>🧠 agent: session.state</span><span>Python dict</span></div><pre class="code" id="st-agent" style="min-height:190px"></pre></div>
+          <div><div class="code-title"><span>⇅ on the wire</span><span></span></div><pre class="code wrap" id="st-wire" style="min-height:190px"></pre></div>
+          <div><div class="code-title"><span>🖥 app: agent.state</span><span>JS object</span></div><pre class="code" id="st-app" style="min-height:190px"></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18 ─ HUMAN IN THE LOOP -->
+    <section class="slide" data-title="Human in the loop" data-chapter="5 · Architecture">
+      <div class="inner">
+        <div class="eyebrow a">Concept · human in the loop</div>
+        <h2>The agent stops and <span class="c-amber">asks you</span></h2>
+        <p class="lead">A <b>browser tool</b> is a tool the agent can call but that runs in the app, like a confirm dialog. The run pauses until you answer. A <b>guard in code</b> makes sure the risky tool can't run without a yes.</p>
+        <div class="grid2">
+          <div class="card">
+            <div class="chatbox" id="hl-chat"></div>
+            <div class="row" style="margin-top:10px"><button class="btn" id="hl-start">▶ "Email the weekly report to the team"</button><button class="btn r" id="hl-cheat">Model tries to skip the question</button><button class="btn ghost" id="hl-reset">Reset</button></div>
+          </div>
+          <div><div class="code-title"><span>what happens underneath</span><span></span></div><div class="terminal" id="hl-log" style="height:330px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 19 ─ CHOOSING -->
+    <section class="slide" data-title="Design decision: which UI approach?" data-chapter="5 · Architecture">
+      <div class="inner">
+        <div class="eyebrow">Design decision</div>
+        <h2>Chat vs generative UI vs MCP Apps</h2>
+        <div class="tbl-wrap">
+          <table class="cmp">
+            <tr><th></th><th>Plain chat</th><th class="c-violet">AG-UI + A2UI</th><th class="c-amber">MCP Apps</th></tr>
+            <tr><td>What travels</td><td>Text</td><td>Events + UI described as JSON</td><td>A small HTML app returned by an MCP tool</td></tr>
+            <tr><td>Who draws it</td><td>Chat window</td><td>Your app, with its own components</td><td>The host, inside a sandboxed iframe</td></tr>
+            <tr><td>Look &amp; feel</td><td>—</td><td>Matches your brand automatically</td><td>Whatever the tool author built</td></tr>
+            <tr><td>Safety model</td><td>Nothing to run</td><td>Catalog only, no code</td><td>Code runs, but isolated</td></tr>
+            <tr><td>Best for</td><td>Q&amp;A, drafting, quick help</td><td>Your own product with an agent inside</td><td>Shipping one tool's UI into many AI hosts</td></tr>
+          </table>
+        </div>
+        <p class="note">Rule of thumb: <b>you own the app</b> → AG-UI + A2UI. <b>You own a tool</b> that lives in other people's AI apps → MCP Apps. <b>Only words matter</b> → chat.</p>
+      </div>
+    </section>
+
+    <!-- 20 ─ CASE STUDY: PROBLEM -->
+    <section class="slide" data-title="Case study: the problem" data-chapter="6 · Case study" data-anchor="case">
+      <div class="inner">
+        <div class="eyebrow p">Chapter 6 · Case study</div>
+        <h2>Now, a real problem: booking a movie ticket</h2>
+        <p class="lead">The classic flow is a maze of pages. Press play to walk through it like a customer would.</p>
+        <div class="row"><button class="btn r" id="mz-play">▶ Walk the pages</button></div>
+        <div class="maze" id="maze"></div>
+        <div class="stat-row">
+          <div class="stat"><b id="mz-pages">0</b><span>pages visited</span></div>
+          <div class="stat"><b id="mz-clicks">0</b><span>clicks &amp; taps</span></div>
+          <div class="stat"><b id="mz-forms">0</b><span>decisions to make</span></div>
+          <div class="stat"><b>1</b><span>separate page to manage bookings</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21 ─ CASE STUDY: SOLUTION -->
+    <section class="slide" data-title="Case study: the CineBook assistant" data-chapter="6 · Case study">
+      <div class="inner">
+        <div class="eyebrow v">Case study · the solution</div>
+        <h2>CineBook: book and manage tickets <span class="grad">in one conversation</span></h2>
+        <p class="lead">A made-up Bengaluru cinema site with a booking assistant on its home page, built with <b>Google ADK + AG-UI + A2UI</b>. The booking pages still exist; the assistant is a faster path.</p>
+        <div class="grid3">
+          <div class="card glow-c"><h3 class="c-cyan">AG-UI gives…</h3><p class="muted small">Live progress ("finding showtimes…"), the booking panel updating via shared state, and a real <b>confirm payment</b> pause.</p></div>
+          <div class="card glow-v"><h3 class="c-violet">A2UI gives…</h3><p class="muted small">Showtime cards, a seat map with the best seats pre-ticked, a snacks + offer-code card, and an e-ticket. All drawn by the app.</p></div>
+          <div class="card glow-p"><h3 class="c-amber">Code decides…</h3><p class="muted small">Prices, offer codes and seat availability are computed by Python, never by the model. A guard blocks booking until payment is approved.</p></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between"><b>One conversation instead of ten pages</b><span class="small muted">"Any comedy tonight for 2?" → cards → seats → snacks → confirm → ticket → "show my bookings"</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 22 ─ CASE STUDY: FLOW -->
+    <section class="slide" data-title="Case study: the flow, step by step" data-chapter="6 · Case study">
+      <div class="inner top">
+        <div class="eyebrow v">Interactive · CineBook flow</div>
+        <h2>Every step, mapped to the concepts</h2>
+        <div class="cs">
+          <div class="cs-steps" id="cs-steps"></div>
+          <div class="card cs-detail" id="cs-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 23 ─ CASE STUDY: ARCHITECTURE -->
+    <section class="slide" data-title="Case study: the code map" data-chapter="6 · Case study">
+      <div class="inner">
+        <div class="eyebrow">Case study · where each piece lives</div>
+        <h2>The same architecture, in real files</h2>
+        <p class="lead">Hover a box. Every file maps back to a component from chapter 5.</p>
+        <svg class="diagram" id="cb-svg" viewBox="0 0 1000 300" role="img" aria-label="CineBook code map"></svg>
+        <div class="card arch-tip" id="cb-tip"></div>
+      </div>
+    </section>
+
+    <!-- 24 ─ RECAP + QUIZ -->
+    <section class="slide" data-title="Recap & quick quiz" data-chapter="Wrap-up">
+      <div class="inner">
+        <div class="eyebrow">Wrap-up</div>
+        <h2>Recap &amp; a 60-second quiz</h2>
+        <div class="grid2">
+          <div class="stack">
+            <div class="card"><b class="c-cyan">AG-UI</b> (CopilotKit) · the live connection. One POST in, a stream of typed events out: text, tool calls, state, lifecycle.</div>
+            <div class="card"><b class="c-violet">A2UI</b> (Google) · UI as data. Flat components + data model, drawn by the app's own catalog. No code crosses the wire.</div>
+            <div class="card"><b class="c-lime">Shared state</b> · both sides see the same object; changes travel as JSON Patch.</div>
+            <div class="card"><b class="c-amber">Human in the loop</b> · browser tools pause the run; guards in code enforce the rule.</div>
+            <div class="card"><b class="c-pink">The LLM decides what</b>, <b class="c-amber">code decides how</b>, the <b class="c-blue">app decides the look</b>.</div>
+          </div>
+          <div class="quiz" id="quiz"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 25 ─ THANKS -->
+    <section class="slide" data-title="Keep exploring" data-chapter="Wrap-up">
+      <div class="inner">
+        <div class="eyebrow">Keep exploring</div>
+        <h1 style="font-size:clamp(36px,6vw,72px)">Agents deserve <span class="grad">real interfaces</span>.</h1>
+        <p class="lead">Next: build it. Connect an ADK agent with AG-UI, add shared state and a confirm step, then let it draw with A2UI.</p>
+        <div class="grid2">
+          <div class="links">
+            <a class="link-card" href="https://docs.ag-ui.com" target="_blank" rel="noopener"><span>AG-UI docs<small>docs.ag-ui.com</small></span><span class="arrow">↗</span></a>
+            <a class="link-card" href="https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/adk-middleware" target="_blank" rel="noopener"><span>ag-ui-adk examples<small>agentic chat, shared state, human in the loop, A2UI…</small></span><span class="arrow">↗</span></a>
+            <a class="link-card" href="https://docs.copilotkit.ai" target="_blank" rel="noopener"><span>CopilotKit<small>docs.copilotkit.ai</small></span><span class="arrow">↗</span></a>
+          </div>
+          <div class="links">
+            <a class="link-card" href="https://a2ui.org" target="_blank" rel="noopener"><span>A2UI spec<small>a2ui.org</small></span><span class="arrow">↗</span></a>
+            <a class="link-card" href="https://github.com/google/A2UI" target="_blank" rel="noopener"><span>A2UI repository<small>github.com/google/A2UI</small></span><span class="arrow">↗</span></a>
+            <a class="link-card" href="https://google.github.io/adk-docs/" target="_blank" rel="noopener"><span>Google ADK docs<small>google.github.io/adk-docs</small></span><span class="arrow">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="hud-bottom">
+    <span class="keys">← → navigate · O overview · F full screen</span>
+    <div class="row" style="gap:8px">
+      <button class="icon-btn" id="btn-prev" aria-label="Previous slide">←</button>
+      <span class="counter" id="counter"></span>
+      <button class="icon-btn" id="btn-next" aria-label="Next slide">→</button>
+    </div>
+  </footer>
+  <div class="progress"><div id="progress"></div></div>
+
+  <div class="overview" id="overview" role="dialog" aria-label="All slides">
+    <button class="icon-btn ov-close" id="ov-close" aria-label="Close">✕</button>
+    <div style="max-width:1200px;margin:0 auto"><h2>All slides</h2></div>
+    <div class="ov-grid" id="ov-grid"></div>
+  </div>
+
+  <script src="deck.js"></script>
+</body>
+</html>
