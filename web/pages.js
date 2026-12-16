@@ -21,7 +21,7 @@ async function moviePage(id) {
   const cinemas = new Set(shows.map((s) => s.cinema)).size;
 
   const hero = el("section", undefined, "movie-hero");
-  const backdrop = el("div", undefined, `backdrop poster-${id}`);
+  const backdrop = el("div", undefined, "backdrop");
   backdrop.dataset.genre = movie.genre;
   addPosterImage(backdrop, id);
   const copy = el("div", undefined, "movie-copy");

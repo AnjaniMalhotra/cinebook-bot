@@ -80,7 +80,7 @@ commands.md       every command to set up, run, test and deploy
 
 ## Images
 
-The site works without any image files: posters are drawn in each movie's genre colours. To use real artwork, add
+The site works without any image files: each poster is drawn from the movie's initials on its genre's colours. To use real artwork, add
 `web/posters/<movie id>.jpg` (portrait, about 2:3) and `web/snacks/<snack id>.jpg` (landscape, about 16:9). The
 READMEs in those folders list every file name. Use images you have the right to use.
 

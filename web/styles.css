@@ -145,7 +145,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
 .footer { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 40px; padding: 24px 0 32px;
   color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
 
-/* ---------- Posters: pure CSS art, one look per movie (no image files) ---------- */
+/* ---------- Posters: drawn in CSS (genre colours + initials) until a real image is added ---------- */
 .poster { position: relative; isolation: isolate; aspect-ratio: 2 / 3; border-radius: 12px; padding: 14px; display: flex; flex-direction: column;
   justify-content: flex-end; overflow: hidden; color: #fff; background: linear-gradient(165deg, #2b2340, #6b2d5c 60%, #d0224d); }
 .poster .art { position: absolute; inset: 0; z-index: -2; }
@@ -156,7 +156,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
   background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.25); }
 .poster .date { left: 10px; right: auto; background: var(--accent); border-color: transparent; }
 
-/* Until a movie has its own art or a real poster, its genre picks the colours */
+/* The genre picks the colours */
 :where(.poster, .slide, .backdrop)[data-genre="Action"] { background: linear-gradient(170deg, #07090f, #23324a 55%, #c9364b); }
 :where(.poster, .slide, .backdrop)[data-genre="Sci-fi"] { background: linear-gradient(170deg, #120a02, #6b3a12 50%, #e3a25a); }
 :where(.poster, .slide, .backdrop)[data-genre="Comedy"] { background: linear-gradient(170deg, #3a1400, #e2701b 55%, #ffd36b); }
@@ -168,33 +168,15 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
 :where(.poster, .slide, .backdrop)[data-genre="Mythology"] { background: linear-gradient(175deg, #2a0d05, #9a2b0c 45%, #f28c28 80%, #ffd27a); }
 :where(.poster, .backdrop)[data-genre="Horror"] { box-shadow: inset 0 0 80px rgba(0,0,0,.8); }
 
-/* Ramayana Part 1: a sunrise, and a bow drawn across it */
-.poster-ramayana { background: linear-gradient(175deg, #2a0d05, #9a2b0c 45%, #f28c28 80%, #ffd27a); }
-.poster-ramayana .art { background:
-  radial-gradient(circle at 50% 62%, #fff4d6 0 9%, #ffd27a 9.5% 15%, rgba(255,210,122,.25) 16% 26%, transparent 27%),
-  radial-gradient(ellipse 60% 34% at 50% 60%, transparent 92%, #2a0d05 93% 97%, transparent 98%),
-  linear-gradient(transparent 59.6%, rgba(42,13,5,.9) 59.8% 60.4%, transparent 60.6%); }
-/* Yeh Prem Mol Liya: warm lights, two hearts' worth of glow */
-.poster-yeh-prem-mol-liya { background: linear-gradient(170deg, #4a0f2b, #c2185b 55%, #ffb3a7); }
-.poster-yeh-prem-mol-liya .art { background:
-  radial-gradient(circle at 42% 42%, rgba(255,220,230,.85) 0 10%, transparent 24%),
-  radial-gradient(circle at 60% 50%, rgba(255,200,160,.7) 0 9%, transparent 22%),
-  radial-gradient(circle, rgba(255,240,200,.75) 0 1.5px, transparent 2px) 0 0 / 26px 26px; }
-/* Gunmaaster G9: steel night and a red crosshair */
-.poster-gunmaaster-g9 { background: linear-gradient(170deg, #05070d, #1c2a3a 55%, #4b5d70); }
-.poster-gunmaaster-g9 .art { background:
-  radial-gradient(circle at 50% 40%, transparent 15%, #ff3b3b 15.5% 16.5%, transparent 17% 27%, rgba(255,59,59,.6) 27.5% 28%, transparent 28.5%),
-  linear-gradient(90deg, transparent 49.6%, rgba(255,59,59,.8) 49.8% 50.2%, transparent 50.4%) 0 10% / 100% 50% no-repeat,
-  linear-gradient(transparent 49.6%, rgba(255,59,59,.8) 49.8% 50.2%, transparent 50.4%) 0 15% / 100% 50% no-repeat; }
-/* Kaali Kheti: a pale moon over dark furrowed fields */
-.poster-kaali-kheti { background: linear-gradient(180deg, #060a08, #13261b 60%, #2f4a2a); }
-.poster-kaali-kheti .art { background:
-  radial-gradient(circle at 70% 22%, #f1f5e6 0 9%, rgba(241,245,230,.18) 10% 20%, transparent 21%),
-  repeating-linear-gradient(170deg, transparent 0 14px, rgba(0,0,0,.45) 14px 18px) 0 62% / 100% 40% no-repeat; }
-.poster-eetha { background: linear-gradient(170deg, #071a2b, #1d4e6e 55%, #8ec5d6); }
-.poster-eetha .art { background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35) 0 12%, transparent 30%); }
-.poster-maatrubhumi { background: linear-gradient(170deg, #1d1406, #6b4a14 55%, #e0b25c); }
-.poster-maatrubhumi .art { background: radial-gradient(circle at 50% 75%, rgba(255,220,150,.6) 0 14%, transparent 34%); }
+/* Every poster: the genre's colours, a light diagonal texture, and the title's initials in a ring */
+.poster .art, .slide .art { display: grid; place-items: center;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 14px); }
+.poster .art { padding-bottom: 34%; } /* above the title */
+.monogram { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; color: #fff;
+  border: 2px solid rgba(255, 255, 255, .32); background: radial-gradient(circle, rgba(255, 255, 255, .16), transparent 70%);
+  box-shadow: 0 0 50px rgba(255, 255, 255, .1); font: 700 clamp(32px, 3vw, 46px)/1 var(--display); letter-spacing: -.02em;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, .3); }
+.slide .monogram { width: min(42%, 220px); font-size: clamp(54px, 6vw, 88px); }
 
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -206,10 +188,6 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01
 .poster-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .slide .poster-img { left: 45%; width: 55%; }
 .poster.has-image strong, .poster.has-image em { display: none; } /* the poster already shows its title */
-.poster-pratap { background: linear-gradient(175deg, #0d0d0d, #3b1f0e 55%, #c96a1b); }
-.poster-pratap .art { background:
-  radial-gradient(circle at 50% 30%, rgba(255,190,110,.7) 0 8%, transparent 22%),
-  linear-gradient(90deg, transparent 49%, rgba(255,210,150,.7) 49.5% 50.5%, transparent 51%) 0 40% / 100% 55% no-repeat; }
 
 /* ================= Booking pages (pages.js) ================= */
 .nav-link { border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 13px; padding: 8px 10px; border-radius: 999px; }

@@ -9,12 +9,24 @@ let genre = "All";
 
 const details = (movie) => [`★ ${movie.rating}`, movie.certificate, movie.runtime, movie.genre].filter(Boolean).join(" · ");
 
-/** Poster art is pure CSS (styles.css), one look per movie id. A real image in
- *  web/posters/<id>.jpg is used instead when you add one (see web/posters/README.md). */
+/** "Ramayana Part 1" -> "R", "Kabhi Khushi Kabhie Gham" -> "KK", "The Hunger Games: Sunrise…" -> "HG". */
+function initials(title) {
+  const words = title.split(":")[0].split(/\s+/).filter((w) => /^[a-z]/i.test(w) && !["The", "Part"].includes(w));
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+}
+
+/** The drawn artwork: the title's initials in a ring, on the genre's colours (styles.css). */
+function monogram(movie) {
+  const art = el("div", undefined, "art");
+  art.append(el("span", initials(movie.title), "monogram"));
+  return art;
+}
+
+/** A drawn poster. A real image in web/posters/<id>.jpg covers it when you add one (see web/posters/README.md). */
 export function poster(movie) {
-  const art = el("div", undefined, `poster poster-${movie.id}`);
-  art.dataset.genre = movie.genre; // a genre colour until a real poster is added
-  art.append(el("div", undefined, "art"), el("strong", movie.title), el("em", movie.tagline));
+  const art = el("div", undefined, "poster");
+  art.dataset.genre = movie.genre; // picks the colours
+  art.append(monogram(movie), el("strong", movie.title), el("em", movie.tagline));
   if (movie.certificate) art.append(el("span", movie.certificate, "cert"));
   addPosterImage(art, movie.id);
   return art;
@@ -49,7 +61,7 @@ const bookLink = (movie) => link("Book tickets", `#/movie/${movie.id}/shows/0`, 
 
 function buildBanner() {
   const slides = movies.slice(0, 3).map((movie, i) => {
-    const slide = el("article", undefined, `slide poster-${movie.id}`);
+    const slide = el("article", undefined, "slide");
     slide.dataset.genre = movie.genre;
     slide.hidden = i !== 0;
     const copy = el("div", undefined, "slide-copy");
@@ -58,7 +70,7 @@ function buildBanner() {
     actions.append(bookLink(movie), more);
     copy.append(el("p", "In cinemas now", "eyebrow"), el("h2", movie.title), el("p", details(movie), "meta"),
       el("p", movie.tagline, "tagline"), actions);
-    slide.append(el("div", undefined, "art"), copy);
+    slide.append(monogram(movie), copy);
     addPosterImage(slide, movie.id);
     return slide;
   });
