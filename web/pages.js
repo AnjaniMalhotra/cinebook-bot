@@ -1,14 +1,16 @@
-// The booking pages: pick a movie, a show, seats, snacks, then pay.
+// The booking pages, for people who'd rather click than chat: pick a movie, a show, seats, snacks, then pay.
 //   #/movie/<id>             movie details and "Book tickets"
 //   #/movie/<id>/shows/<day> date strip and every cinema's showtimes
 //   #/show/<show id>         "How many seats?", then the seat map and a Pay bar
 //   #/checkout               snacks, offer code, order summary, pay, booking confirmed
-//   #/bookings               My bookings: upcoming, past and cancelled
-// They call the JSON routes in app/booking_api.py.
+//   #/bookings               My bookings: upcoming, on hold, past and cancelled
+// They call the JSON routes in app/booking_api.py (no agent, no model requests).
+// The seats are the same ones the assistant uses: book here, and they're sold there.
 
+import { ask } from "./assistant.js";
 import { bookingsList, downloadTicket, remember } from "./bookings.js";
 import { $, ampm, api, back, el, h, join, link, niceDate, plural, post, rating, tags } from "./dom.js";
-import { addPosterImage, poster } from "./home.js";
+import { addPosterImage, openChat, poster } from "./home.js";
 
 const FILLING_FAST = 15; // free seats left
 let order = null;        // { show, seats } from the seat page to checkout
@@ -25,10 +27,12 @@ async function moviePage(id) {
   backdrop.dataset.genre = movie.genre;
   addPosterImage(backdrop, id);
   const copy = el("div", undefined, "movie-copy");
+  const helper = el("button", "✨ Book with the assistant", "btn ghost");
+  helper.onclick = () => bookWithAssistant(movie.title);
   copy.append(el("p", "In cinemas now", "eyebrow"), el("h1", movie.title),
     tags([rating(movie), movie.certificate, movie.runtime, movie.genre].filter(Boolean)), tags(formats, "tag format"),
     el("p", movie.languages, "meta"), el("p", movie.tagline, "tagline"),
-    h("div", "row", [link("Book tickets", `#/movie/${id}/shows/0`, "btn primary big")]));
+    h("div", "row", [link("Book tickets", `#/movie/${id}/shows/0`, "btn primary big"), helper]));
   hero.append(backdrop, poster(movie), copy);
 
   const about = el("section", undefined, "facts");
@@ -277,7 +281,7 @@ function confirmed(b) {
 function bookingsPage() {
   const head = el("header", undefined, "page-head");
   head.append(back("#top", "Movies"), el("h1", "My bookings"),
-    el("p", "Everything you've booked in this browser.", "meta"));
+    el("p", "Everything you've booked in this browser, on these pages or with the assistant.", "meta"));
   const list = el("div", undefined, "bookings-page");
   const draw = () => list.replaceChildren(...bookingsList(draw));
   draw();
@@ -287,15 +291,18 @@ function bookingsPage() {
 // ---------- "How many seats?" (the dialog in index.html) ----------
 
 let answer = null;
+const selectSeats = (n) => `Select ${plural(n, "seat")}`;
+let goLabel = selectSeats; // the dialog's button text, e.g. "Select 3 seats"
 const count = () => Number($("party-count").textContent);
 function setCount(n) {
   $("party-count").textContent = Math.min(10, Math.max(1, n));
   document.querySelectorAll("#party-quick button").forEach((b) => b.classList.toggle("on", Number(b.textContent) === count()));
-  $("party-go").textContent = `Select ${plural(count(), "seat")}`;
+  $("party-go").textContent = goLabel(count());
 }
 
 /** Resolves with the number picked, or null if the dialog is closed. */
-function howMany(title) {
+function howMany(title, label = selectSeats) {
+  goLabel = label;
   $("party-title").textContent = title;
   setCount(2);
   $("party-dialog").showModal();
@@ -309,6 +316,14 @@ $("party-quick").addEventListener("click", (e) => { if (e.target.matches("button
 $("party-close").addEventListener("click", () => $("party-dialog").close());
 $("party-go").addEventListener("click", () => { finish(count()); $("party-dialog").close(); });
 $("party-dialog").addEventListener("close", () => finish(null));
+
+/** "Book with the assistant" on a movie page: ask how many, then hand over to the chat. */
+async function bookWithAssistant(title) {
+  const n = await howMany(title, (k) => `Ask the assistant for ${k}`);
+  if (!n) return;
+  openChat();
+  ask(`${plural(n, "ticket")} for ${title} today`);
+}
 
 // ---------- The router: the hash picks the page; anything else shows the home page ----------
 

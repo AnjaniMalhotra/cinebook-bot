@@ -1,7 +1,7 @@
 """Snack combos, offer codes and the bill: plain business rules.
 
-The booking API (app/booking_api.py) calls bill() for every quote and booking,
-so the server decides what a customer pays, never the browser.
+The booking API (app/booking_api.py) and the assistant (app/tools.py, app/checkout.py)
+both call bill(), so code decides what a customer pays: never the model or the browser.
 """
 
 from __future__ import annotations

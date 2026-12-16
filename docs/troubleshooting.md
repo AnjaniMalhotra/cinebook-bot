@@ -1,0 +1,30 @@
+# Troubleshooting
+
+| What you see | Likely cause and fix |
+|---|---|
+| Red message: "free-tier limit is used up" | Gemini's free tier allows a limited number of requests **per model per day**. Wait for the reset, set another `GEMINI_MODEL` in `.env` (each model has its own limit), or enable billing. Usage: https://ai.dev/rate-limit |
+| `API key not valid` | `.env` is missing or the key is wrong. Copy `.env.example` to `.env` and paste a key |
+| `404` for the model | Your key can't use `GEMINI_MODEL`, or the model was retired. List models with `client.models.list()` from `google-genai` |
+| "Loading movies…" never ends | The server isn't running, or you opened the HTML file directly. Run `uvicorn app.server:app --reload` and use http://127.0.0.1:8000 |
+| Send does nothing | The AG-UI client loads from a CDN. Check your internet connection and the browser console |
+| Showtimes only in text, no cards | The model replied without calling `find_showtimes`. Name the movie clearly; check the instruction in `app/agent.py` |
+| "D5 was just booked by someone else" | Working as designed: a simulated customer buys D5 the first time seats are held for a show |
+| "D5 just sold" doesn't happen any more | D5 stays sold after the first demo of that show today (it's in the database). Run `python -m app.db reset` |
+| A new movie in `movies.json` doesn't show | Run `python -m app.db sync`, or restart the server |
+| `sqlite3.OperationalError: database is locked` | Another program has `cinebook.db` open in a write. Close it (for example a DB browser) and try again |
+| "Blocked: ask the customer with confirm_payment first" | Working as designed: the guard stopped a booking without payment confirmation |
+| Payment card never appears | The browser must send `confirm_payment` with each run (`web/assistant.js`), and the agent needs `AGUIToolset` (`app/agent.py`) |
+| `ModuleNotFoundError: app` | Run commands from the project folder, with the virtual environment active |
+
+## Seeing what happens
+
+- **In the page:** open *Under the hood · AG-UI events* at the bottom of the chat.
+- **In the browser:** DevTools → Network → the `agent` request → Response, for the raw `data:` lines.
+- **On the server:** set `LOG_LEVEL=DEBUG` in `.env`.
+- **Without the page:**
+
+  ```bash
+  curl -N -X POST http://127.0.0.1:8000/agent \
+    -H "Content-Type: application/json" -H "Accept: text/event-stream" \
+    -d '{"threadId":"t1","runId":"r1","state":{},"messages":[{"id":"m1","role":"user","content":"2 tickets for Ramayana after 7 pm"}],"tools":[],"context":[],"forwardedProps":{}}'
+  ```

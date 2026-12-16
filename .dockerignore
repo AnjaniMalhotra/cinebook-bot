@@ -1,7 +1,10 @@
 .venv/
 __pycache__/
-*.md
+.ipynb_checkpoints/
 .env
-presentation
+notebooks/
+docs/
+presentation/
 _to_delete/
+*.md
 *.db

@@ -1,99 +1,155 @@
 # 🎬 CineBook
 
-A movie-ticket website for made-up Bengaluru cinemas: 19 films, 6 cinemas, five days of shows.
-Pick a movie, a date and a showtime, choose your seats, add snacks and an offer code, pay, and download your ticket.
+A movie-ticket website for made-up Bengaluru cinemas: 19 films, 6 cinemas, five days of shows. It has **two ways
+to book**: click through the booking pages yourself, or ask the **booking assistant** docked beside them.
 
-This is the **existing booking system**: a plain website with a small JSON API, and no AI. It is the "before"
-picture for a course on agent user interfaces.
+Ask *"2 tickets for Ramayana tonight after 7 pm"*. Showtime cards with date chips appear in the chat, then a seat
+map, a snacks-and-offers card, a payment confirmation and an e-ticket. Everything happens on the page.
 
 **▶ Live presentation (AG-UI & A2UI): https://anjanimalhotra.github.io/cinebook-bot/presentation/**
+
+| Piece | What it does here | From |
+|---|---|---|
+| **Google ADK** | the agent: understands the request and calls tools | Google |
+| **AG-UI** | the live connection: streams text, tool progress and state; carries clicks back | AG-UI project (CopilotKit) |
+| **A2UI** | the screens: showtimes, seat map, add-ons and ticket, described as validated JSON | Google |
+
+![flow](docs/flow.svg)
 
 ## Branches
 
 | Branch | What it has |
 |---|---|
-| `legacy` | The booking site with no AI (this README), plus the [presentation](https://anjanimalhotra.github.io/cinebook-bot/presentation/) on AG-UI and A2UI |
-| `agui-assistant` | Everything in `legacy`, plus an AI booking assistant (Google ADK + AG-UI + A2UI), teaching notebooks and a hands-on assignment |
-| `main` | The same as `agui-assistant`: the finished project |
+| `legacy` | The booking site only (no AI): the "before" picture, plus the [presentation](https://anjanimalhotra.github.io/cinebook-bot/presentation/) |
+| `agui-assistant` | Everything in `legacy`, plus the booking assistant, teaching notebooks, docs and the [assignment](assignment/) (this README) |
+| `main` | The same as `agui-assistant` |
+
+---
 
 ## Quick start
 
+You need **Python 3.12+** and a free **Gemini API key** from https://aistudio.google.com/apikey
+
 ```bash
+git clone <your-repo-url> cinebook-bot && cd cinebook-bot
+git switch agui-assistant
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.server:app --reload     # http://127.0.0.1:8000
+cp .env.example .env          # then paste your GOOGLE_API_KEY into .env
+uvicorn app.server:app --reload
 ```
 
-Needs Python 3.12 or newer. No API keys and no database server: the data lives in a small SQLite file,
-`cinebook.db`, created the first time the server starts. Every command (manual checks, presentation, Cloud Run) is in [commands.md](commands.md).
+Open **http://127.0.0.1:8000**. Every other command (manual checks, notebooks, weather app, presentation, Cloud Run)
+is in **[commands.md](commands.md)**.
 
 ## Data
+
+There's no database server: the data lives in a small SQLite file, `cinebook.db`, created the first time the server starts.
 
 | What | Where | Survives a restart? |
 |---|---|---|
 | Movies and the daily schedule | `app/movies.json`, copied into the database on every start | yes |
 | Seats customers buy, and bookings | `cinebook.db` (tables `sold_seats`, `bookings`) | yes |
 | My bookings list | each visitor's browser (localStorage) | yes, per browser |
+| Assistant chat sessions | server memory (ADK's in-memory session service) | no |
 
 **Add a movie:** add it and its shows to `app/movies.json`, then restart the server or run `python -m app.db sync`.
-The site shows it straight away; sold seats and bookings are never touched by a sync.
-**A fresh cinema** (every customer's seats and bookings removed): `python -m app.db reset`.
+The site and the assistant know it straight away; sold seats and bookings are never touched by a sync.
+**A fresh cinema** before a demo (every customer's seats and bookings removed, so the "D5 just sold" moment happens
+again): `python -m app.db reset`.
 
-## How a booking works
+### Book it yourself (no AI)
 
-| Page | Route | What happens |
-|---|---|---|
-| Home | `#top` | Featured banner, "Now showing" with genre filters and search |
-| Movie | `#/movie/<id>` | Details, formats, cinemas, "Book tickets" |
-| Showtimes | `#/movie/<id>/shows/<day>` | Date strip (today + 4 days), every cinema's times; started, filling fast and housefull shows are marked |
-| Seats | `#/show/<show id>` | "How many seats?", then the seat map; picking one seat too many swaps out the first |
-| Checkout | `#/checkout` | Snack combos, offer codes, the bill (asked from the server on every change), pay |
-| Confirmed | (after paying) | The ticket, a PNG download, a link to My bookings |
-| My bookings | `#/bookings` | Upcoming, past and cancelled bookings, kept in this browser; cancelling frees the seats |
+Click a poster → **Book tickets** → pick a date and a showtime → "How many seats?" → choose seats → **Pay** → add
+snacks and an offer code → **Confirm and pay**. These pages (`web/pages.js`) call plain JSON routes in
+`app/booking_api.py` and share seats with the assistant: seats you book here show as sold in the assistant's seat map.
 
-The browser never works out money: every change at checkout calls `POST /api/quote`, and `POST /api/book`
-prices the order again before it reserves the seats.
+### Book with the assistant (the AG-UI + A2UI demo)
 
-## The API
+Type in the chat, tap a suggestion, or press **✨ Book with the assistant** on a movie page. Then:
 
-```
-GET  /api/movies                    now showing, with ratings and the lowest ticket price
-GET  /api/movies/{id}/shows?day=0   one movie's shows on a day (0 = today … 4), with free seats
-GET  /api/shows/{id}                one show: date, price, fee, seat layout, sold seats
-GET  /api/extras                    snack combos and offer codes
-POST /api/quote                     the bill for {show_id, seats, snacks, offer_code}
-POST /api/book                      book it: 409 if a seat was just sold
-POST /api/bookings/{ref}/cancel     cancel a booking: its seats go back on sale
-GET  /healthz                       health check
-```
+1. Tap a date chip to see another day (optional), then tap **Pick** on a show. **⤢ Expand seat map** gives a bigger view.
+2. The best seats together are already ticked (D4 and D5 for two people). Tap **Hold seats**. Someone else buys D5
+   at that moment (on purpose, to show a live update): it greys out and D3 + D4 get ticked instead. Tap **Hold seats** again.
+3. A card for snacks and an offer code appears. Tick a combo, try `FIRSTSHOW`, `SNACKS20` or `GROUP4`, open
+   **View price breakdown**, then **Continue to pay** and **Pay now**.
+4. Your e-ticket appears, with **Download ticket**.
 
-Offer codes: `FIRSTSHOW` (₹100 off), `SNACKS20` (20% off snacks, needs a snack), `GROUP4` (₹50 off each ticket for 4+).
-A ₹30 convenience fee applies per booking; GST is included in prices.
+You can also ask by genre: *"a comedy tonight after 7"* shows comedy shows from several movies.
+
+- After **Hold seats**, a 1-hour hold timer runs.
+- **🎟 My bookings** (or typing *"my bookings"* / *"cancel my booking"*) lists on-hold, upcoming and cancelled bookings.
+  It doesn't use the model; cancelling a booking puts its seats back on sale.
+- **Under the hood · AG-UI events** (bottom of the chat) shows every event as it arrives, colour-coded by type.
+- The chat is open when the site loads on a computer: **–** minimises it, **↺** clears it. ☾/☀ switches the theme.
+
+> **Free tier:** Gemini's free tier limits requests per model per day. A full booking uses about 7.
+> If the limit is reached, the page says so; wait for the reset or set another `GEMINI_MODEL` in `.env`.
+
+---
 
 ## Project layout
 
 ```
-app/
-  server.py       FastAPI: the API router, /healthz, the website
-  booking_api.py  the JSON routes above
-  db.py           the SQLite database: tables, sync from movies.json, reset
-  cinema.py       movies and shows (the catalogue), read from the database
-  seats.py        which seats are sold, and reserving them (never the same seat twice)
-  bookings.py     confirmed bookings, so a cancellation can free its seats
-  extras.py       snack combos, offer codes and bill()
-  movies.json     the movies and the daily schedule (edit freely, then sync)
-web/
-  index.html      the page shell, header, home sections, "How many seats?" dialog
-  home.js         home page: banner, genre filters, search, theme switch, posters
-  pages.js        the booking pages and the hash router
-  bookings.js     My bookings (localStorage), cancel, ticket download
-  dom.js          small shared helpers: elements, formatting, API calls
-  styles.css      light and dark themes, every page's layout
-  posters/        optional poster images (see posters/README.md)
-  snacks/         optional snack combo photos (see snacks/README.md)
-presentation/     the AG-UI & A2UI slides (static; see presentation/README.md)
-commands.md       every command to set up, run, test and deploy
+cinebook-bot/
+├── app/                   the backend (Python): what students study
+│   ├── db.py              the SQLite database (cinebook.db): tables, sync from movies.json, reset
+│   ├── cinema.py          movies and shows (the catalogue), read from the database
+│   ├── seats.py           which seats are sold, and reserving them (never the same seat twice)
+│   ├── movies.json        19 movies and their daily shows at 6 cinemas (edit, then sync)
+│   ├── extras.py          snack combos, offer codes and bill() (business rules, no AI)
+│   ├── booking_api.py     the booking pages' JSON API (shows, seats, quote, book, cancel)
+│   ├── bookings.py        confirmed bookings, so a cancellation can free its seats
+│   ├── ui.py              A2UI helpers and the showtimes screen
+│   ├── seatmap.py         A2UI seat map: best seats pre-ticked, the one-seat "just sold" update
+│   ├── tools.py           the agent's tools to find shows and hold seats; they write shared state
+│   ├── checkout.py        after the hold: snacks + offer code card, add_extras, book_tickets, e-ticket
+│   ├── guards.py          no booking until the customer confirms payment
+│   ├── agent.py           the ADK agent and its instruction
+│   └── server.py          AG-UI endpoint + booking API + the website
+├── web/                   the website (plain ES modules, no build step)
+│   ├── index.html         the page: header, home sections, the assistant dock, dialogs
+│   ├── dom.js             small shared helpers: elements, formatting, API calls
+│   ├── home.js            home page: banner, "Now showing", filters, search, chat open/close, theme
+│   ├── pages.js           booking pages: movie → showtimes → seats → checkout, My bookings
+│   ├── bookings.js        My bookings, cancel, hold timer, ticket download (browser only)
+│   ├── assistant.js       AG-UI client: runs, events, payment confirmation
+│   ├── view.js            draws the chat, booking panel and payment card
+│   ├── a2ui.js            A2UI renderer (showtimes, seats, add-ons, ticket)
+│   ├── breakdown.js       "View price breakdown" in the chat (priced by POST /api/quote)
+│   ├── styles.css         the site · assistant.css: the chat and its A2UI cards
+│   ├── posters/           optional movie posters (see posters/README.md)
+│   └── snacks/            optional snack combo photos (see snacks/README.md)
+├── notebooks/             three short notebooks + a tiny weather app (AG-UI + A2UI)
+├── docs/                  architecture, course map, deployment, troubleshooting
+├── presentation/          the AG-UI & A2UI slides (static; GitHub Pages ready)
+├── assignment/            hands-on for students: LedgerDesk, a finance assistant (problem statement + data)
+├── commands.md            every command to set up, run, test and deploy
+├── Dockerfile             what Cloud Run builds when you deploy (no local Docker needed)
+└── requirements.txt       every Python package, pinned
 ```
+
+Every Python file is under 120 lines.
+
+## Assignment
+
+[assignment/](assignment/) is the hands-on after this module: students act as the FDE for a made-up logistics
+company and build **LedgerDesk**, an AG-UI + A2UI assistant for expense claims, vendor invoices and budgets.
+It's a problem statement with policy, data and acceptance scenarios: no solution is included.
+
+## Notebooks
+
+Three short notebooks teach the two protocols on a tiny **weather** example, before we open the CineBook code.
+
+| # | Notebook | Teaches |
+|---|---|---|
+| 01 | `01_agui_basics` | AG-UI: events, the SSE stream, `RunAgentInput`, an ADK agent served over AG-UI |
+| 02 | `02_a2ui_basics` | A2UI: surface → components → data model, binding, the catalog, actions |
+| 03 | `03_weather_app` | Both together: a weather agent whose tool sends an A2UI card through AG-UI state |
+
+`notebooks/weather_app/` is the whole use case: `agent.py` (tool + A2UI card + agent), `server.py` (AG-UI endpoint),
+`index.html` (AG-UI client, a small A2UI renderer and a live event log). Without a `GOOGLE_API_KEY`, a scripted
+stand-in model (`standin.py`) picks the tool calls; ADK, ag-ui-adk, the tools and the event stream are real.
 
 ## Images
 
@@ -101,18 +157,23 @@ The site works without any image files: each poster is drawn from the movie's in
 `web/posters/<movie id>.jpg` (portrait, about 2:3) and `web/snacks/<snack id>.jpg` (landscape, about 16:9). The
 READMEs in those folders list every file name. Use images you have the right to use.
 
-## Deploy to Cloud Run
+## Checking and deploying
 
-```bash
-gcloud run deploy cinebook --source . --region asia-south1 --allow-unauthenticated
-```
+There are no automated tests: [commands.md](commands.md) (section 3) has a short manual checklist.
 
-Cloud Run builds the `Dockerfile` (no local Docker needed): one container serves the site and the API on `$PORT`.
-There the database file lives in `/tmp`, so it starts fresh with each new instance and isn't shared between instances:
-keep a single instance (`--max-instances 1`) for the demo. A real system would use a managed database (Cloud SQL or Firestore).
+To put CineBook online with Google Cloud Run, follow [docs/deploy.md](docs/deploy.md).
 
 ## Demo limits
 
 - Payments are not real. Locally, seats and bookings are kept until `python -m app.db reset`; on Cloud Run, until the instance restarts.
 - My bookings is remembered per browser (there are no accounts). Cancelling frees the seats on the server.
+- The 1-hour hold timer runs in the browser: when it runs out, the held seats stay reserved on the server.
 - Movies, cinemas, ratings, shows and prices are made up.
+
+## Learn more
+
+[Architecture](docs/architecture.md) · [Course map](docs/course-map.md) · [Deploy](docs/deploy.md) ·
+[Troubleshooting](docs/troubleshooting.md) · [Presentation (live)](https://anjanimalhotra.github.io/cinebook-bot/presentation/)
+
+Official docs: [ADK](https://adk.dev) · [AG-UI](https://docs.ag-ui.com) · [AG-UI in ADK](https://adk.dev/integrations/ag-ui/) ·
+[A2UI](https://a2ui.org) · [A2UI in ADK](https://adk.dev/integrations/a2ui/)

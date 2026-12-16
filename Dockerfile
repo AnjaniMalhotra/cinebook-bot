@@ -1,4 +1,4 @@
-# CineBook for Cloud Run: one container serves the website and its JSON API.
+# CineBook for Cloud Run: one container serves the website, its JSON API and the AG-UI endpoint.
 # The SQLite database lives in /tmp (writable on Cloud Run); it starts fresh with each new instance.
 FROM python:3.12-slim
 
@@ -20,5 +20,5 @@ COPY web ./web
 RUN useradd --create-home cinebook
 USER cinebook
 
-# Cloud Run sets PORT.
+# Cloud Run sets PORT; GOOGLE_API_KEY comes from Secret Manager (see docs/deploy.md).
 CMD exec uvicorn app.server:app --host 0.0.0.0 --port ${PORT}
