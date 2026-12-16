@@ -17,13 +17,12 @@ picture for a course on agent user interfaces.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 uvicorn app.server:app --reload     # http://127.0.0.1:8000
-pytest -q                           # 11 tests
 ```
 
 Needs Python 3.12 or newer. No API keys or database: movies come from `app/movies.json` and sold seats are kept
-in memory. Every command (tests, presentation, Docker, Cloud Run) is in [commands.md](commands.md).
+in memory. Every command (manual checks, presentation, Cloud Run) is in [commands.md](commands.md).
 
 ## How a booking works
 
@@ -73,9 +72,6 @@ web/
   styles.css      light and dark themes, every page's layout
   posters/        optional poster images (see posters/README.md)
   snacks/         optional snack combo photos (see snacks/README.md)
-tests/
-  test_extras.py       the bill and offer-code rules
-  test_booking_api.py  the API end to end
 presentation/     the AG-UI & A2UI slides (static; see presentation/README.md)
 commands.md       every command to set up, run, test and deploy
 ```
@@ -92,7 +88,7 @@ READMEs in those folders list every file name. Use images you have the right to 
 gcloud run deploy cinebook --source . --region asia-south1 --allow-unauthenticated
 ```
 
-The `Dockerfile` serves the site and the API from one container on `$PORT`. Seats live in memory, so keep a single
+Cloud Run builds the `Dockerfile` (no local Docker needed): one container serves the site and the API on `$PORT`. Seats live in memory, so keep a single
 instance (`--max-instances 1`) for the demo; a real system would use a database.
 
 ## Demo limits

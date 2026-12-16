@@ -19,9 +19,9 @@ branch adds a booking assistant (Google ADK + AG-UI + A2UI) on top of it. Keep t
 ```bash
 source .venv/bin/activate
 uvicorn app.server:app --reload     # http://127.0.0.1:8000
-pytest -q                           # 11 tests
 ```
 
+There are no automated tests: after a change, run the manual checks in `commands.md` (section 3).
 After changing the UI, check it in the browser (light and dark theme, phone width).
 
 ## Map of the code
@@ -34,7 +34,6 @@ app/extras.py       snack combos, offer codes, bill()
 app/movies.json     19 movies + daily shows at 6 cinemas
 web/                index.html, home.js, pages.js, bookings.js, dom.js, styles.css
 web/posters/        optional <movie id>.jpg posters · web/snacks/: optional <snack id>.jpg photos
-tests/              test_extras.py, test_booking_api.py
 presentation/       the AG-UI & A2UI slides (static HTML, GitHub Pages)
 commands.md         every command to run, test and deploy
 ```

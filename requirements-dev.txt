@@ -1,5 +1,0 @@
-# Everything for development: the runtime, plus tests.
--r requirements.txt
-
-pytest==8.4.2
-httpx==0.28.1             # used by FastAPI's TestClient
