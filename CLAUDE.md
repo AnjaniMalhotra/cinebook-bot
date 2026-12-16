@@ -32,6 +32,12 @@ app/booking_api.py  JSON routes: movies, shows, seats, extras, quote, book
 app/cinema.py       movies, shows, seats (in memory)
 app/extras.py       snack combos, offer codes, bill()
 app/movies.json     19 movies + daily shows at 6 cinemas
-web/                index.html, home.js, pages.js, bookings.js, dom.js, styles.css, posters/
+web/                index.html, home.js, pages.js, bookings.js, dom.js, styles.css
+web/posters/        optional <movie id>.jpg posters · web/snacks/: optional <snack id>.jpg photos
 tests/              test_extras.py, test_booking_api.py
+presentation/       the AG-UI & A2UI slides (static HTML, GitHub Pages)
+commands.md         every command to run, test and deploy
 ```
+
+`_to_delete/` (git-ignored) holds files waiting for the owner's approval before they are deleted. Never delete
+files directly: move them there and ask.

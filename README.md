@@ -3,10 +3,17 @@
 A movie-ticket website for made-up Bengaluru cinemas: 19 films, 6 cinemas, five days of shows.
 Pick a movie, a date and a showtime, choose your seats, add snacks and an offer code, pay, and download your ticket.
 
-This is the **existing booking system**: a plain website with a small JSON API, and no AI. The `agui-assistant`
-branch builds on it and adds a booking assistant (Google ADK + AG-UI + A2UI) next to these same pages.
+This is the **existing booking system**: a plain website with a small JSON API, and no AI. It is the "before"
+picture for a course on agent user interfaces.
 
-## Run it
+## Branches
+
+| Branch | What it has |
+|---|---|
+| `main` | The booking site (this README), plus the [presentation](presentation/) on AG-UI and A2UI |
+| `agui-assistant` | Everything in `main`, plus an AI booking assistant (Google ADK + AG-UI + A2UI) and teaching notebooks |
+
+## Quick start
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -15,7 +22,8 @@ uvicorn app.server:app --reload     # http://127.0.0.1:8000
 pytest -q                           # 11 tests
 ```
 
-No API keys or database: movies come from `app/movies.json` and sold seats are kept in memory.
+Needs Python 3.12 or newer. No API keys or database: movies come from `app/movies.json` and sold seats are kept
+in memory. Every command (tests, presentation, Docker, Cloud Run) is in [commands.md](commands.md).
 
 ## How a booking works
 
@@ -64,10 +72,19 @@ web/
   dom.js          small shared helpers: elements, formatting, API calls
   styles.css      light and dark themes, every page's layout
   posters/        optional poster images (see posters/README.md)
+  snacks/         optional snack combo photos (see snacks/README.md)
 tests/
   test_extras.py       the bill and offer-code rules
   test_booking_api.py  the API end to end
+presentation/     the AG-UI & A2UI slides (static; see presentation/README.md)
+commands.md       every command to set up, run, test and deploy
 ```
+
+## Images
+
+The site works without any image files: posters are drawn in each movie's genre colours. To use real artwork, add
+`web/posters/<movie id>.jpg` (portrait, about 2:3) and `web/snacks/<snack id>.jpg` (landscape, about 16:9). The
+READMEs in those folders list every file name. Use images you have the right to use.
 
 ## Deploy to Cloud Run
 

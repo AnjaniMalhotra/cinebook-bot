@@ -353,6 +353,7 @@ a.nav-link { text-decoration: none; }
   border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); cursor: pointer; transition: border-color .15s, transform .15s; }
 .snack:hover { border-color: var(--gold-fill); transform: translateY(-2px); }
 .snack .muted { font-size: 12px; }
+.snack-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
 .snack-price { margin-top: 4px; font: 26px/1 var(--display); color: var(--gold); }
 .snack::after { content: "+ Add"; position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 700; color: var(--muted); }
 .snack[aria-pressed="true"] { border-color: var(--gold-fill); background: color-mix(in srgb, var(--gold-fill) 16%, var(--panel)); }

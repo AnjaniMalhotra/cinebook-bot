@@ -5,3 +5,4 @@ tests/
 *.md
 .env
 presentation
+_to_delete/

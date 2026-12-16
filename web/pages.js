@@ -169,7 +169,7 @@ async function checkoutPage() {
     const card = el("button", undefined, "snack");
     card.type = "button";
     card.setAttribute("aria-pressed", "false");
-    card.append(el("strong", s.name), el("span", s.detail, "muted"), el("span", `₹${s.price}`, "snack-price"));
+    card.append(snackPhoto(s.id), el("strong", s.name), el("span", s.detail, "muted"), el("span", `₹${s.price}`, "snack-price"));
     card.onclick = () => {
       chosen.has(s.id) ? chosen.delete(s.id) : chosen.add(s.id);
       card.setAttribute("aria-pressed", String(chosen.has(s.id)));
@@ -249,6 +249,13 @@ async function checkoutPage() {
     }
   };
   return [back(`#/show/${encodeURIComponent(show.id)}`, "Seats"), h("div", "checkout", [extrasCard, card])];
+}
+
+/** An optional photo from web/snacks/<id>.jpg (see web/snacks/README.md). Without the file, the card shows text only. */
+function snackPhoto(id) {
+  const img = Object.assign(el("img", undefined, "snack-img"), { alt: "", loading: "lazy", src: `snacks/${id}.jpg` });
+  img.addEventListener("error", () => img.remove());
+  return img;
 }
 
 function confirmed(b) {

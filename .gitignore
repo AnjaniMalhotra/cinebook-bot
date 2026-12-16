@@ -11,3 +11,6 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Files waiting for approval before they are deleted (never pushed)
+_to_delete/
