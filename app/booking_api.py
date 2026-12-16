@@ -6,6 +6,7 @@
     GET  /api/extras                    snack combos and offer codes
     POST /api/quote                     the bill for seats + snacks + offer code
     POST /api/book                      book it
+    POST /api/bookings/{ref}/cancel     cancel it: its seats go back on sale
 
 Seats come from app/cinema.py and every price from extras.bill(): the browser
 only shows what the server works out.
@@ -13,13 +14,12 @@ only shows what the server works out.
 
 from __future__ import annotations
 
-import secrets
 from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app import cinema, extras
+from app import bookings, cinema, extras
 from app.cinema import MOVIES, SHOWS
 
 router = APIRouter(prefix="/api")
@@ -84,4 +84,9 @@ def book(order: Order) -> dict:
     unavailable = cinema.reserve(order.show_id, order.seats)
     if unavailable:
         raise HTTPException(409, f"{', '.join(unavailable)} just sold. Please pick again.")
-    return {**bill, "reference": "CB-" + secrets.token_hex(2).upper()}
+    return {**bill, "reference": bookings.confirm(order.show_id, order.seats)}
+
+
+@router.post("/bookings/{reference}/cancel")
+def cancel_booking(reference: str) -> dict:
+    return {"released": bookings.cancel(reference)}

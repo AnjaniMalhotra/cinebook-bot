@@ -1,10 +1,10 @@
 // My bookings and ticket downloads.
 //
-// Browser-only: confirmed bookings are remembered in this browser's localStorage.
-// It's a demo of the user experience: a cancellation doesn't release seats on
-// the server.
+// The list is remembered in this browser's localStorage (there are no user
+// accounts in this demo). Cancelling asks the server to put the seats back on
+// sale: POST /api/bookings/<reference>/cancel.
 
-import { el, niceDate } from "./dom.js";
+import { api, el, niceDate } from "./dom.js";
 
 const STORE = "cinebook-bookings"; // localStorage key
 
@@ -56,7 +56,15 @@ function bookingRow(b, refresh) {
     const ask = el("div", undefined, "mb-confirm");
     ask.append(el("span", `Cancel ${b.movie}? ₹${b.total} goes back to your original payment method in 5–7 working days.`));
     const yes = el("button", "Yes, cancel", "mb-btn danger"), no = el("button", "Keep it", "mb-btn");
-    yes.onclick = () => {
+    yes.onclick = async () => {
+      yes.disabled = true;
+      try {
+        await api(`/api/bookings/${encodeURIComponent(b.reference)}/cancel`, { method: "POST" });
+      } catch (problem) { // the server couldn't be reached: keep the booking, say why
+        yes.disabled = false;
+        ask.querySelector("span").textContent = `Couldn't cancel just now: ${problem.message}`;
+        return;
+      }
       save(load().map((x) => (x.reference === b.reference ? { ...x, status: "cancelled" } : x)));
       refresh();
     };

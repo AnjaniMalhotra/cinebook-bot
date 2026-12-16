@@ -28,7 +28,8 @@ After changing the UI, check it in the browser (light and dark theme, phone widt
 
 ```
 app/server.py       FastAPI app: API router, /healthz, static site
-app/booking_api.py  JSON routes: movies, shows, seats, extras, quote, book
+app/booking_api.py  JSON routes: movies, shows, seats, extras, quote, book, cancel
+app/bookings.py     confirmed bookings (reference -> show, seats), cancel frees the seats
 app/cinema.py       movies, shows, seats (in memory)
 app/extras.py       snack combos, offer codes, bill()
 app/movies.json     19 movies + daily shows at 6 cinemas

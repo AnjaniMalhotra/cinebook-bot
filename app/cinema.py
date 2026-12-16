@@ -85,6 +85,11 @@ def taken_seats(show_id: str) -> set[str]:
     return set(_taken[show_id])
 
 
+def release(show_id: str, seats: list[str]) -> None:
+    """Put seats back on sale (a cancelled booking)."""
+    _taken[show_id].difference_update(seats)
+
+
 def reserve(show_id: str, seats: list[str]) -> list[str]:
     """Reserve seats. Returns the ones that were no longer free (nothing is reserved then)."""
     unavailable = [s for s in seats if s in _taken[show_id] or s not in ALL_SEATS]

@@ -34,7 +34,7 @@ in memory. Every command (manual checks, presentation, Cloud Run) is in [command
 | Seats | `#/show/<show id>` | "How many seats?", then the seat map; picking one seat too many swaps out the first |
 | Checkout | `#/checkout` | Snack combos, offer codes, the bill (asked from the server on every change), pay |
 | Confirmed | (after paying) | The ticket, a PNG download, a link to My bookings |
-| My bookings | `#/bookings` | Upcoming, past and cancelled bookings, kept in this browser |
+| My bookings | `#/bookings` | Upcoming, past and cancelled bookings, kept in this browser; cancelling frees the seats |
 
 The browser never works out money: every change at checkout calls `POST /api/quote`, and `POST /api/book`
 prices the order again before it reserves the seats.
@@ -48,6 +48,7 @@ GET  /api/shows/{id}                one show: date, price, fee, seat layout, sol
 GET  /api/extras                    snack combos and offer codes
 POST /api/quote                     the bill for {show_id, seats, snacks, offer_code}
 POST /api/book                      book it: 409 if a seat was just sold
+POST /api/bookings/{ref}/cancel     cancel a booking: its seats go back on sale
 GET  /healthz                       health check
 ```
 
@@ -60,6 +61,7 @@ A ₹30 convenience fee applies per booking; GST is included in prices.
 app/
   server.py       FastAPI: the API router, /healthz, the website
   booking_api.py  the JSON routes above
+  bookings.py     confirmed bookings, so a cancellation can free its seats
   cinema.py       movies, shows and seats (in memory)
   extras.py       snack combos, offer codes and bill()
   movies.json     the movies and the daily schedule (edit freely)
@@ -94,5 +96,5 @@ instance (`--max-instances 1`) for the demo; a real system would use a database.
 ## Demo limits
 
 - Seats reset when the server restarts. Payments are not real.
-- My bookings lives in the browser; cancelling there doesn't free seats on the server.
+- My bookings is remembered per browser (there are no accounts). Cancelling frees the seats on the server.
 - Movies, cinemas, ratings, shows and prices are made up.
