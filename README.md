@@ -10,8 +10,9 @@ picture for a course on agent user interfaces.
 
 | Branch | What it has |
 |---|---|
-| `main` | The booking site (this README), plus the [presentation](presentation/) on AG-UI and A2UI |
-| `agui-assistant` | Everything in `main`, plus an AI booking assistant (Google ADK + AG-UI + A2UI) and teaching notebooks |
+| `legacy` | The booking site with no AI (this README), plus the [presentation](presentation/) on AG-UI and A2UI |
+| `agui-assistant` | Everything in `legacy`, plus an AI booking assistant (Google ADK + AG-UI + A2UI), teaching notebooks and a hands-on assignment |
+| `main` | The same as `agui-assistant`: the finished project |
 
 ## Quick start
 

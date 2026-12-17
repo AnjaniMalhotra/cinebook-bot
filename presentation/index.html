@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235cc8ff'/%3E%3Cstop offset='1' stop-color='%23a68bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236cbbe8'/%3E%3Cstop offset='1' stop-color='%23e5483e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
 </head>
 <body>
 <div class="stage">
@@ -27,7 +27,7 @@
     <div class="logo" title="AG-UI × A2UI">AG</div>
     <button class="rail-btn" id="btn-overview" title="All slides (O)" aria-label="All slides"><i class="ic" data-i="grid"></i></button>
     <div class="rail-num" id="rail-num">01</div>
-    <div class="rail-total" id="rail-total">/ 21</div>
+    <div class="rail-total" id="rail-total">/ 23</div>
     <button class="rail-btn" id="btn-theme" title="Light / dark (T)" aria-label="Switch theme"><i class="ic" data-i="moon"></i></button>
     <button class="rail-btn" id="btn-full" title="Full screen (F)" aria-label="Full screen"><i class="ic" data-i="expand"></i></button>
     <div class="rail-label"><b>AG-UI × A2UI</b> · Agent UI layer</div>
@@ -218,9 +218,9 @@
     <h2>Three messages <em class="v">draw a screen</em></h2>
     <div class="body">
       <div class="grid3 reveal" id="bp-tiles">
-        <div class="pick v" data-m="0"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>1 · Open a surface</b><small class="mono">createSurface</small></div></div>
-        <div class="pick v" data-m="1"><div class="tile v sm"><i class="ic" data-i="boxes"></i></div><div><b>2 · List the parts</b><small class="mono">updateComponents</small></div></div>
-        <div class="pick v" data-m="2"><div class="tile v sm"><i class="ic" data-i="database"></i></div><div><b>3 · Fill in the data</b><small class="mono">updateDataModel</small></div></div>
+        <div class="pick v" data-m="0"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>1 · Open a surface</b><small class="mono">createSurface</small><span class="one">Make a blank canvas with a name.</span></div></div>
+        <div class="pick v" data-m="1"><div class="tile v sm"><i class="ic" data-i="boxes"></i></div><div><b>2 · List the parts</b><small class="mono">updateComponents</small><span class="one">Say which parts go where.</span></div></div>
+        <div class="pick v" data-m="2"><div class="tile v sm"><i class="ic" data-i="database"></i></div><div><b>3 · Fill in the data</b><small class="mono">updateDataModel</small><span class="one">Pour in the real values.</span></div></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px">
         <div class="glass pad" style="display:flex;flex-direction:column;gap:16px">
@@ -259,8 +259,8 @@
     <h2>Turn each one <em>on and off</em></h2>
     <div class="body" style="display:grid;grid-template-columns:420px 1fr;gap:28px">
       <div class="stack" style="display:flex;flex-direction:column;gap:14px">
-        <button class="switch" id="sw-ag"><span class="knob"></span><span><b class="ag">AG-UI</b><small>the live line</small></span></button>
-        <button class="switch v" id="sw-a2"><span class="knob"></span><span><b class="a2">A2UI</b><small>the blueprint</small></span></button>
+        <button class="switch" id="sw-ag"><span class="knob"></span><span><b class="ag">AG-UI</b><small>the live line: you see progress as it happens</small></span></button>
+        <button class="switch v" id="sw-a2"><span class="knob"></span><span><b class="a2">A2UI</b><small>the blueprint: real cards instead of text</small></span></button>
         <div class="glass pad" style="margin-top:8px"><div class="row" style="gap:10px;margin-bottom:8px"><i class="ic a2" data-i="spark"></i><b id="mix-title" style="font:700 19px var(--head)"></b></div><p class="explain" id="mix-text" style="font-size:16px"></p></div>
       </div>
       <div class="glass edge pad" style="display:flex;flex-direction:column">
@@ -353,9 +353,24 @@
     </div>
   </section>
 
-  <!-- 18 CASE: SOLUTION -->
+  <!-- 18 CASE: BEFORE (tech stack) -->
+  <section class="slide" data-label="Case study: CineBook today">
+    <div class="kicker"><span class="n">17</span>Case study · what the FDE finds first</div>
+    <h2>Before: CineBook's <em>tech stack</em> today</h2>
+    <div class="body stack-slide">
+      <svg class="diagram stackmap" id="before-svg" viewBox="0 0 1000 360" role="img" aria-label="CineBook before the assistant"></svg>
+      <div class="grid4 reveal">
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="monitor"></i></div><div><b>Frontend</b><span>HTML, CSS, plain JS modules. No framework, no build.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="server"></i></div><div><b>Backend</b><span>Python · FastAPI on uvicorn: one JSON API.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="database"></i></div><div><b>Data</b><span>movies.json; seats and bookings in memory.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="globe"></i></div><div><b>Hosting</b><span>One Docker container on Google Cloud Run.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 CASE: SOLUTION -->
   <section class="slide" data-label="Case study: what we built">
-    <div class="kicker"><span class="n">17</span>Case study · the solution</div>
+    <div class="kicker"><span class="n">18</span>Case study · the solution</div>
     <h2>CineBook: <em>one conversation</em> instead of 11 pages</h2>
     <p class="lede">As FDEs, we added a booking assistant to the cinema site with Google ADK, <b class="ag">AG-UI</b> and <b class="a2">A2UI</b>.</p>
     <div class="body reveal">
@@ -373,9 +388,23 @@
     </div>
   </section>
 
-  <!-- 19 CASE: JOURNEY -->
+  <!-- 20 CASE: AFTER (where the AI fits) -->
+  <section class="slide" data-label="Case study: where the AI fits">
+    <div class="kicker"><span class="n">19</span>Case study · after</div>
+    <h2>After: the assistant <em>plugs in</em>. Nothing is rebuilt.</h2>
+    <div class="body stack-slide">
+      <svg class="diagram stackmap" id="after-svg" viewBox="0 0 1000 360" role="img" aria-label="CineBook with the assistant added"></svg>
+      <div class="grid3 reveal">
+        <div class="glass stackcard new"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>Added: one new lane</b><span>Assistant, /agent, ADK agent, tools, Gemini: 6 Python + 5 web files.</span></div></div>
+        <div class="glass stackcard"><div class="tile c sm"><i class="ic" data-i="check"></i></div><div><b>Reused as is</b><span>Same API, seats and bill(): both ways to book share them.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="tool"></i></div><div><b>Touched lightly</b><span>server.py mounts /agent; pages get a chat launcher.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 CASE: JOURNEY -->
   <section class="slide" data-label="Case study: how a booking flows">
-    <div class="kicker"><span class="n">18</span>Case study · step by step</div>
+    <div class="kicker"><span class="n">20</span>Case study · step by step</div>
     <h2>"Book 2 tickets": <em>what happens?</em></h2>
     <div class="body jr-wrap" style="margin-top:18px">
       <svg class="diagram" id="cb-svg" viewBox="0 0 1000 270" style="height:330px" role="img" aria-label="CineBook booking flow"></svg>
@@ -384,11 +413,11 @@
     </div>
   </section>
 
-  <!-- 20 RECAP -->
+  <!-- 22 RECAP -->
   <section class="slide" data-label="Recap">
-    <div class="kicker"><span class="n">19</span>Wrap-up</div>
+    <div class="kicker"><span class="n">21</span>Wrap-up</div>
     <h2>Four things to <em>remember</em></h2>
-    <div class="body"><div class="grid2 reveal">
+    <div class="body"><div class="grid2 reveal recap">
       <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile c"><i class="ic lg" data-i="zap"></i></div><div><h3>AG-UI = the live line</h3><p class="muted" style="margin:4px 0 0">One request in, a stream of events out.</p></div></div>
       <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile v"><i class="ic lg" data-i="layout"></i></div><div><h3>A2UI = the blueprint</h3><p class="muted" style="margin:4px 0 0">UI as data, drawn with the app's own parts.</p></div></div>
       <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile"><i class="ic lg" data-i="sync"></i></div><div><h3>Shared state</h3><p class="muted" style="margin:4px 0 0">Agent and app see the same data, live.</p></div></div>
@@ -396,9 +425,9 @@
     </div></div>
   </section>
 
-  <!-- 21 DOCS -->
+  <!-- 23 DOCS -->
   <section class="slide" data-label="Official documentation">
-    <div class="kicker"><span class="n">20</span>Keep exploring</div>
+    <div class="kicker"><span class="n">22</span>Keep exploring</div>
     <h2>Official <em>documentation</em></h2>
     <p class="lede">Everything in this deck comes from these sources.</p>
     <div class="body"><div class="grid2 reveal">

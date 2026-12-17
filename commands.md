@@ -42,8 +42,9 @@ Keys: `→` / `←` next and previous, `O` all slides, `T` light/dark, `F` full 
 ## 5 · Switch branches
 
 ```bash
-git switch main                    # the booking site, no AI
-git switch agui-assistant          # the site + the AI booking assistant + notebooks
+git switch legacy                  # the booking site, no AI
+git switch agui-assistant          # the site + the AI booking assistant + notebooks + assignment
+git switch main                    # the same as agui-assistant
 ```
 
 After switching, run `pip install -r requirements.txt` again: the assistant branch needs more packages.

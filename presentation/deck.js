@@ -150,10 +150,13 @@
   addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(2), 10); if (n && n - 1 !== current) go(n - 1); });
 
   /* ================= agenda ================= */
-  [["01", "The problem", "clock", "problem", ""], ["02", "AG-UI", "zap", "agui", "c"], ["03", "A2UI", "layout", "a2ui", "v"],
-   ["04", "Architecture", "server", "arch", "c"], ["05", "Case study", "ticket", "case", "v"]].forEach(([n, t, i, a, c]) => {
-    const b = el("button", "glass pad card-t hover-lift", `<div class="tile ${c}">${ic(i, "lg")}</div><div><div class="mono dim" style="font-size:13px">${n}</div><h3 style="margin-top:4px">${t}</h3></div>`);
-    b.style.textAlign = "left"; b.style.minHeight = "230px"; b.onclick = () => go(anchor(a));
+  [["01", "The problem", "clock", "problem", "", "Why one text box is not enough"],
+   ["02", "AG-UI", "zap", "agui", "c", "The live line between your app and the agent"],
+   ["03", "A2UI", "layout", "a2ui", "v", "Screens sent as safe data, never as code"],
+   ["04", "Architecture", "server", "arch", "c", "Every part, and how one message travels"],
+   ["05", "Case study", "ticket", "case", "v", "CineBook: a ticket booked in one chat"]].forEach(([n, t, i, a, c, d]) => {
+    const b = el("button", "glass pad card-t hover-lift stop", `<span class="num">${n}</span><div class="tile ${c}" style="width:76px;height:76px">${ic(i, "xl")}</div><div><h3>${t}</h3><p style="margin-top:8px">${d}</p></div><span class="go">Jump in ${ic("arrow", "sm")}</span>`);
+    b.onclick = () => go(anchor(a));
     $("agenda").append(b);
   });
 
@@ -236,7 +239,7 @@
     ["sync", "State", "shared data changed", ["STATE_SNAPSHOT", "STATE_DELTA", "MESSAGES_SNAPSHOT"]],
     ["plug", "Custom", "anything else", ["RAW", "CUSTOM"]]];
   FAMS.forEach(([i, t, d, evs]) => $("fams").insertAdjacentHTML("beforeend",
-    `<div class="glass pad fam" style="min-height:330px"><div class="tile c sm">${ic(i)}</div><div><h3>${t}</h3><p class="muted" style="margin:2px 0 0;font-size:14px">${d}</p></div><div class="slot">${evs.map((e) => `<span class="chip mono" data-ev="${e}">${e}</span>`).join("")}</div></div>`));
+    `<div class="glass pad fam" style="min-height:330px"><div class="tile c sm">${ic(i)}</div><div><h3>${t}</h3><p style="margin:4px 0 0;font-size:17px;color:var(--ink-2)">${d}</p></div><div class="slot">${evs.map((e) => `<span class="chip mono" data-ev="${e}">${e}</span>`).join("")}</div></div>`));
   const RUN = [["RUN_STARTED", "The agent starts working"], ["TOOL_CALL_START", "It decides to check the weather"], ["TOOL_CALL_ARGS", "…for Pune"], ["TOOL_CALL_END", "Tool call sent"],
     ["TOOL_CALL_RESULT", "31°C, sunny"], ["STATE_DELTA", "Shared data updated"], ["TEXT_MESSAGE_START", "A reply begins"], ["TEXT_MESSAGE_CONTENT", "\"Tomorrow in Pune…\""],
     ["TEXT_MESSAGE_CONTENT", "\"…sunny, 31°C.\""], ["TEXT_MESSAGE_END", "Reply complete"], ["RUN_FINISHED", "Done"]];
@@ -473,17 +476,40 @@
   /* ================= diagrams ================= */
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; return e; };
+  /* Connectors are right-angled paths from the side of one box to the side of the next, with rounded corners.
+     mode: "hv" (default: across, down, across), "vh" (up/down first, then across) or a number (a bus lane at that y, over the boxes). */
+  function route(A, B, mode) {
+    const sx = Math.sign(B.x - A.x), sy = Math.sign(B.y - A.y), aw = A.w / 2, ah = A.h / 2, bw = B.w / 2, bh = B.h / 2;
+    if (typeof mode === "number") return [[A.x, A.y - ah], [A.x, mode], [B.x, mode], [B.x, B.y - bh]];
+    if (A.y === B.y) return [[A.x + sx * aw, A.y], [B.x - sx * bw, B.y]];
+    if (A.x === B.x) return [[A.x, A.y + sy * ah], [B.x, B.y - sy * bh]];
+    if (mode === "vh") return [[A.x, A.y + sy * ah], [A.x, B.y], [B.x - sx * bw, B.y]];
+    const mx = (A.x + sx * aw + B.x - sx * bw) / 2;
+    return [[A.x + sx * aw, A.y], [mx, A.y], [mx, B.y], [B.x - sx * bw, B.y]];
+  }
+  function roundedPath(pts, r = 12) {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [cx, cy] = pts[i], [nx, ny] = pts[i + 1];
+      const l1 = Math.hypot(cx - px, cy - py), l2 = Math.hypot(nx - cx, ny - cy), k = Math.min(r, l1 / 2, l2 / 2);
+      d += ` L${cx - ((cx - px) / l1) * k} ${cy - ((cy - py) / l1) * k} Q${cx} ${cy} ${cx + ((nx - cx) / l2) * k} ${cy + ((ny - cy) / l2) * k}`;
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return d + ` L${lx} ${ly}`;
+  }
+  const GRAD = `<defs><linearGradient id="pk-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ag)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" style="fill:var(--muted)"/></marker>
+    <marker id="arrow-new" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" style="fill:var(--a2)"/></marker></defs>`;
   function buildDiagram(svg, { zones, nodes, edges, h = 270 }) {
-    svg.innerHTML = `<defs><linearGradient id="pk-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ag)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs>`;
+    svg.innerHTML = GRAD;
     zones.forEach((z) => { svg.append(svgEl("rect", { class: "zone", x: z.x, y: 10, width: z.w, height: h - 20, rx: 16 })); svg.append(svgEl("text", { class: "zone-label", x: z.x + 14, y: 30 }, z.label)); });
+    nodes.forEach((n) => { n.w = n.w || 130; n.h = 50; });
     const byId = Object.fromEntries(nodes.map((n) => [n.id, n])), edgeEls = {}, nodeEls = {};
-    edges.forEach(([a, b, bend]) => {
-      const A = byId[a], B = byId[b];
-      const d = bend ? `M${A.x} ${A.y} Q${(A.x + B.x) / 2} ${Math.min(A.y, B.y) + bend} ${B.x} ${B.y}` : `M${A.x} ${A.y} L${B.x} ${B.y}`;
-      const l = svgEl("path", { class: "edge", d }); svg.append(l); edgeEls[`${a}|${b}`] = edgeEls[`${b}|${a}`] = l;
+    edges.forEach(([a, b, mode]) => {
+      const l = svgEl("path", { class: "edge", d: roundedPath(route(byId[a], byId[b], mode)) }); svg.append(l); edgeEls[`${a}|${b}`] = edgeEls[`${b}|${a}`] = l;
     });
     nodes.forEach((n) => {
-      const w = n.w || 140, hh = 50, x0 = n.x - w / 2, g = svgEl("g", { class: "nd" });
+      const w = n.w, hh = n.h, x0 = n.x - w / 2, g = svgEl("g", { class: "nd" });
       g.append(svgEl("rect", { x: x0, y: n.y - hh / 2, width: w, height: hh, rx: 12 }));
       const icon = svgEl("g", { class: "nic", transform: `translate(${x0 + 11} ${n.y - 10}) scale(.84)` }); icon.innerHTML = P[n.ic] || ""; g.append(icon);
       g.append(svgEl("text", { class: "lab", x: x0 + 39, y: n.y - 2 }, n.label));
@@ -494,16 +520,16 @@
   }
   const ZONES = [{ x: 6, w: 306, label: "BROWSER" }, { x: 320, w: 100, label: "NETWORK" }, { x: 428, w: 352, label: "SERVER" }, { x: 788, w: 206, label: "OUTSIDE" }];
   const NODES = [
-    { id: "ui", x: 85, y: 92, label: "Chat UI", sub: "what you see", ic: "chat" },
-    { id: "render", x: 85, y: 205, label: "A2UI renderer", sub: "draws the UI", ic: "layout" },
-    { id: "client", x: 237, y: 148, label: "AG-UI client", sub: "HttpAgent", ic: "monitor" },
+    { id: "ui", x: 80, y: 70, label: "Chat UI", sub: "what you see", ic: "chat" },
+    { id: "render", x: 80, y: 226, label: "A2UI renderer", sub: "draws the UI", ic: "layout" },
+    { id: "client", x: 235, y: 148, label: "AG-UI client", sub: "HttpAgent", ic: "monitor" },
     { id: "wire", x: 370, y: 148, w: 90, label: "HTTP", sub: "+ stream", ic: "wire" },
-    { id: "endpoint", x: 512, y: 92, label: "Endpoint", sub: "FastAPI /agent", ic: "server" },
-    { id: "bridge", x: 512, y: 205, label: "ag-ui-adk", sub: "translator", ic: "swap" },
-    { id: "runner", x: 692, y: 92, label: "ADK agent", sub: "the loop", ic: "sync" },
-    { id: "tool", x: 692, y: 205, label: "Tool", sub: "your code", ic: "tool" },
-    { id: "llm", x: 890, y: 92, label: "LLM", sub: "Gemini", ic: "spark" },
-    { id: "api", x: 890, y: 205, label: "Data / API", sub: "weather service", ic: "globe" },
+    { id: "endpoint", x: 515, y: 148, w: 140, label: "Endpoint", sub: "FastAPI /agent", ic: "server" },
+    { id: "bridge", x: 515, y: 226, w: 140, label: "ag-ui-adk", sub: "translator", ic: "swap" },
+    { id: "runner", x: 695, y: 226, w: 140, label: "ADK agent", sub: "the loop", ic: "sync" },
+    { id: "tool", x: 695, y: 70, w: 140, label: "Tool", sub: "your code", ic: "tool" },
+    { id: "llm", x: 891, y: 226, w: 140, label: "LLM", sub: "Gemini", ic: "spark" },
+    { id: "api", x: 891, y: 70, w: 140, label: "Data / API", sub: "weather service", ic: "globe" },
   ];
   const EDGES = [["ui", "client"], ["render", "client"], ["client", "wire"], ["wire", "endpoint"], ["endpoint", "bridge"], ["bridge", "runner"], ["runner", "llm"], ["runner", "tool"], ["tool", "api"]];
   const ARCH_TIPS = {
@@ -531,7 +557,7 @@
     packet.append(svgEl("circle", { class: "halo", r: 13 }), svgEl("circle", { class: "core", r: 7 }));
     svg.append(packet);
     let step = 0, auto = null, anim = null, pos = { ...diagram.byId[steps[0].n] };
-    const place = (p) => packet.setAttribute("transform", `translate(${p.x} ${p.y - 36})`);
+    const place = (p) => packet.setAttribute("transform", `translate(${p.x} ${p.y - 25})`);
     place(pos);
     steps.forEach((s, i) => { const b = el("button"); b.title = s.t; b.onclick = () => { stop(); show(i); }; $(prefix + "-dots").append(b); });
     function move(target) {
@@ -594,17 +620,17 @@
   $("vs-after").innerHTML = [["layout", "Show cards"], ["seat", "Seat map"], ["cup", "Snacks & code"], ["check", "Confirm"], ["ticket", "E-ticket"], ["list", "My bookings"]].map(([i, t]) => `<span class="s">${ic(i, "sm")}${t}</span>`).join("");
 
   const CB_NODES = [
-    { id: "ui", x: 85, y: 92, label: "You", sub: "chat box", ic: "user" },
-    { id: "render", x: 85, y: 205, label: "Cards & seats", sub: "A2UI renderer", ic: "layout" },
-    { id: "client", x: 237, y: 148, label: "AG-UI client", sub: "assistant.js", ic: "monitor" },
+    { id: "ui", x: 80, y: 70, label: "You", sub: "chat box", ic: "user" },
+    { id: "render", x: 80, y: 226, label: "Cards & seats", sub: "A2UI renderer", ic: "layout" },
+    { id: "client", x: 235, y: 148, label: "AG-UI client", sub: "assistant.js", ic: "monitor" },
     { id: "wire", x: 370, y: 148, w: 90, label: "/agent", sub: "server.py", ic: "server" },
-    { id: "agent", x: 512, y: 92, label: "ADK agent", sub: "agent.py", ic: "sync" },
-    { id: "guard", x: 512, y: 205, label: "Guard", sub: "guards.py", ic: "shield" },
-    { id: "tools", x: 692, y: 92, label: "Tools", sub: "tools · checkout", ic: "tool" },
-    { id: "data", x: 692, y: 205, label: "Cinema data", sub: "cinema · extras", ic: "database" },
-    { id: "llm", x: 890, y: 148, label: "Gemini", sub: "the LLM", ic: "spark" },
+    { id: "agent", x: 515, y: 148, w: 140, label: "ADK agent", sub: "agent.py", ic: "sync" },
+    { id: "guard", x: 515, y: 226, w: 140, label: "Guard", sub: "guards.py", ic: "shield" },
+    { id: "tools", x: 695, y: 226, w: 140, label: "Tools", sub: "tools · checkout", ic: "tool" },
+    { id: "data", x: 695, y: 148, w: 140, label: "Cinema data", sub: "cinema · extras", ic: "database" },
+    { id: "llm", x: 891, y: 70, w: 140, label: "Gemini", sub: "the LLM", ic: "spark" },
   ];
-  const CB_EDGES = [["ui", "client"], ["render", "client"], ["client", "wire"], ["wire", "agent"], ["agent", "guard"], ["agent", "tools"], ["guard", "tools"], ["tools", "data"], ["agent", "llm", -75], ["ui", "render"]];
+  const CB_EDGES = [["ui", "client"], ["render", "client"], ["ui", "render"], ["client", "wire"], ["wire", "agent"], ["agent", "guard"], ["guard", "tools"], ["tools", "data"], ["agent", "llm", "vh"]];
   const CB = [
     { n: "ui", t: "You ask", p: "One sentence instead of five pages.", f: [["chat", "You type", "Book 2 tickets for Dune: Part Three tonight", 1]] },
     { n: "wire", t: "Sent to the agent", p: "Same chat = same session on the server.", f: [["send", "Request", "POST /agent"], ["list", "Carries", "threadId · your message"]], file: "web/assistant.js → app/server.py" },
@@ -621,6 +647,51 @@
     { n: "render", t: "Your e-ticket", p: "Booked, shown as a ticket, saved to My bookings.", f: [["tool", "Calls", "book_tickets()"], ["ticket", "You see", "e-ticket + booking reference", 1], ["list", "Also", "listed in My bookings", 1]], file: "app/checkout.py · web/bookings.js" },
   ];
   makeJourney("cb", buildDiagram($("cb-svg"), { zones: ZONES, nodes: CB_NODES, edges: CB_EDGES }), CB);
+
+  /* ================= case study: tech stack before and after ================= */
+  // Tinted boxes = the tech CineBook runs on. The "after" picture keeps every box where it was and adds one lane on top.
+  function buildStack(svg, { tiles, edges, outside }) {
+    svg.innerHTML = GRAD;
+    [{ x: 8, w: 310, label: "BROWSER" }, { x: 332, w: 480, label: "GOOGLE CLOUD RUN · ONE DOCKER CONTAINER" }, { x: 826, w: 166, label: "OUTSIDE" }]
+      .forEach((z) => { svg.append(svgEl("rect", { class: "zone", x: z.x, y: 8, width: z.w, height: 344, rx: 18 })); svg.append(svgEl("text", { class: "zone-label", x: z.x + 14, y: 344 }, z.label)); });
+    if (outside) outside.forEach((t, k) => svg.append(svgEl("text", { class: "zone-note", x: 909, y: 170 + k * 20 }, t)));
+    tiles.forEach((t) => { t.w = 124; t.h = 80; });
+    const byId = Object.fromEntries(tiles.map((t) => [t.id, t]));
+    edges.forEach(([a, b, mode, label, isNew]) => {
+      const pts = route(byId[a], byId[b], mode);
+      svg.append(svgEl("path", { class: "edge flow" + (isNew ? " new" : ""), d: roundedPath(pts), "marker-end": `url(#${isNew ? "arrow-new" : "arrow"})` }));
+      if (label) { const [p, q] = pts.length > 2 ? [pts[1], pts[2]] : pts; svg.append(svgEl("text", { class: "elab" + (isNew ? " new" : ""), x: (p[0] + q[0]) / 2 + (p[0] === q[0] ? 8 : 0), y: (p[1] + q[1]) / 2 - (p[0] === q[0] ? -4 : 7), "text-anchor": p[0] === q[0] ? "start" : "middle" }, label)); }
+    });
+    tiles.forEach((t, k) => {
+      const g = svgEl("g", { class: `st ${t.kind}`, style: `animation-delay:${0.15 + k * 0.08}s` });
+      g.append(svgEl("rect", { x: t.x - 62, y: t.y - 40, width: 124, height: 80, rx: 16 }));
+      const icon = svgEl("g", { class: "nic", transform: `translate(${t.x - 12} ${t.y - 32})` }); icon.innerHTML = P[t.ic] || ""; g.append(icon);
+      g.append(svgEl("text", { class: "lab", x: t.x, y: t.y + 12, "text-anchor": "middle" }, t.label));
+      g.append(svgEl("text", { class: "sub", x: t.x, y: t.y + 29, "text-anchor": "middle" }, t.sub));
+      if (t.kind === "new") { g.append(svgEl("rect", { class: "badge", x: t.x + 24, y: t.y - 49, width: 42, height: 18, rx: 9 })); g.append(svgEl("text", { class: "badge-t", x: t.x + 45, y: t.y - 36.5, "text-anchor": "middle" }, "NEW")); }
+      svg.append(g);
+    });
+  }
+  const LEGACY = [
+    { id: "customer", x: 80, y: 84, ic: "user", label: "Customer", sub: "wants 2 tickets", kind: "person" },
+    { id: "pages", x: 80, y: 186, ic: "monitor", label: "Booking pages", sub: "HTML · CSS · JS", kind: "web" },
+    { id: "mine", x: 80, y: 288, ic: "list", label: "My bookings", sub: "localStorage", kind: "web" },
+    { id: "api", x: 412, y: 186, ic: "server", label: "FastAPI", sub: "booking_api.py", kind: "server" },
+    { id: "rules", x: 572, y: 186, ic: "tool", label: "Business rules", sub: "seats · prices", kind: "server" },
+    { id: "movies", x: 732, y: 186, ic: "database", label: "movies.json", sub: "shows, cinemas", kind: "data" },
+    { id: "seats", x: 732, y: 288, ic: "seat", label: "Seats, bookings", sub: "kept in memory", kind: "data" },
+  ];
+  const LEGACY_EDGES = [["customer", "pages"], ["pages", "mine"], ["pages", "api", null, "fetch JSON · /api"], ["api", "rules"], ["rules", "movies"], ["rules", "seats", "vh"]];
+  buildStack($("before-svg"), { tiles: LEGACY, edges: LEGACY_EDGES, outside: ["No outside", "services.", "Nothing leaves", "the container."] });
+  buildStack($("after-svg"), {
+    tiles: [...LEGACY,
+      { id: "chat", x: 244, y: 84, ic: "chat", label: "Assistant", sub: "AG-UI + A2UI", kind: "new" },
+      { id: "agent", x: 412, y: 84, ic: "sync", label: "ADK agent", sub: "agent.py", kind: "new" },
+      { id: "tools", x: 572, y: 84, ic: "shield", label: "Tools + guard", sub: "tools · guards", kind: "new" },
+      { id: "llm", x: 909, y: 84, ic: "spark", label: "Gemini", sub: "the LLM", kind: "new" }],
+    edges: [...LEGACY_EDGES, ["customer", "chat", null, "", 1], ["chat", "agent", null, "/agent", 1], ["agent", "tools", null, "", 1],
+      ["tools", "rules", null, "same rules", 1], ["agent", "llm", 24, "asks the LLM", 1]],
+  });
 
   /* ================= start ================= */
   const start = parseInt(location.hash.slice(2), 10);

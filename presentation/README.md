@@ -1,6 +1,6 @@
 # Beyond the Chat Box: AG-UI & A2UI (presentation)
 
-An interactive, 21-slide presentation that explains AG-UI and A2UI. It covers what each protocol is, how they
+An interactive, 23-slide presentation that explains AG-UI and A2UI. It covers what each protocol is, how they
 differ, a side-by-side demo (plain chat vs + AG-UI vs + AG-UI + A2UI), and the architecture step by step. It ends
 with the CineBook booking assistant as the worked example.
 

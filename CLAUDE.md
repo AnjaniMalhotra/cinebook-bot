@@ -2,9 +2,11 @@
 
 ## What this branch is
 
-`main` is CineBook's **existing booking system**: a movie-ticket website for made-up Bengaluru cinemas, with a
+`legacy` is CineBook's **existing booking system**: a movie-ticket website for made-up Bengaluru cinemas, with a
 small FastAPI JSON API and no AI. It's the "before" picture for a course on agent UIs: the `agui-assistant`
-branch adds a booking assistant (Google ADK + AG-UI + A2UI) on top of it. Keep this branch free of any agent code.
+branch adds a booking assistant (Google ADK + AG-UI + A2UI) on top of it, and `main` is a copy of `agui-assistant`.
+Keep this branch free of any agent code. Shared files (booking pages, API, styles, presentation) change here
+first; then `agui-assistant` is rebased on `legacy` and `main` is moved to match it.
 
 ## Rules for changes
 
