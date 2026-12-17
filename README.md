@@ -28,14 +28,15 @@ map, a snacks-and-offers card, a payment confirmation and an e-ticket. Everythin
 
 ## Quick start
 
-You need **Python 3.12+** and a free **Gemini API key** from https://aistudio.google.com/apikey
+You need **Python 3.12+** and Gemini: either on **Vertex AI** in your Google Cloud project, or a free **API key**
+from https://aistudio.google.com/apikey. [commands.md](commands.md) (section 1) shows both.
 
 ```bash
 git clone <your-repo-url> cinebook-bot && cd cinebook-bot
 git switch agui-assistant
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # then paste your GOOGLE_API_KEY into .env
+cp .env.example .env          # then set up Gemini: Vertex AI project or API key
 uvicorn app.server:app --reload
 ```
 
@@ -83,7 +84,8 @@ You can also ask by genre: *"a comedy tonight after 7"* shows comedy shows from 
 - **Under the hood · AG-UI events** (bottom of the chat) shows every event as it arrives, colour-coded by type.
 - The chat is open when the site loads on a computer: **–** minimises it, **↺** clears it. ☾/☀ switches the theme.
 
-> **Free tier:** Gemini's free tier limits requests per model per day. A full booking uses about 7.
+> **Requests:** a full booking uses about 7 model requests. On Vertex AI they're billed to your project; with a
+> free API key, the free tier limits requests per model per day.
 > If the limit is reached, the page says so; wait for the reset or set another `GEMINI_MODEL` in `.env`.
 
 ---
@@ -148,7 +150,7 @@ Three short notebooks teach the two protocols on a tiny **weather** example, bef
 | 03 | `03_weather_app` | Both together: a weather agent whose tool sends an A2UI card through AG-UI state |
 
 `notebooks/weather_app/` is the whole use case: `agent.py` (tool + A2UI card + agent), `server.py` (AG-UI endpoint),
-`index.html` (AG-UI client, a small A2UI renderer and a live event log). Without a `GOOGLE_API_KEY`, a scripted
+`index.html` (AG-UI client, a small A2UI renderer and a live event log). Without Gemini set up in `.env`, a scripted
 stand-in model (`standin.py`) picks the tool calls; ADK, ag-ui-adk, the tools and the event stream are real.
 
 ## Images

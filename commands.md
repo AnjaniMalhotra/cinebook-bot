@@ -8,11 +8,45 @@ Every command runs from the project folder (`cinebook-bot/`) unless it says othe
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # then paste your GOOGLE_API_KEY into .env
+cp .env.example .env               # then set up Gemini (below)
 ```
 
-Get a free Gemini API key at https://aistudio.google.com/apikey. Without a key, the booking pages still work,
+The assistant needs Gemini. Pick **one** of the two ways below. Without either, the booking pages still work,
 but the assistant answers with an error.
+
+### Option A · Gemini on Vertex AI (your Google Cloud project, no key)
+
+You need a Google Cloud project with billing on, and the `gcloud` CLI (https://cloud.google.com/sdk/docs/install).
+
+```bash
+gcloud auth login                                  # sign in with the Google account that owns the project
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable aiplatform.googleapis.com   # the Vertex AI API (once per project)
+gcloud auth application-default login              # lets the app use your sign-in ("ADC") locally
+gcloud auth application-default set-quota-project YOUR_PROJECT_ID
+```
+
+Then in `.env`:
+
+```bash
+GOOGLE_GENAI_USE_ENTERPRISE=TRUE
+GOOGLE_CLOUD_PROJECT=YOUR_PROJECT_ID
+GOOGLE_CLOUD_LOCATION=global
+```
+
+Check that it works (one small model request):
+
+```bash
+python -c "from dotenv import load_dotenv; load_dotenv(); from google import genai; print(genai.Client().models.generate_content(model='gemini-3.5-flash-lite', contents='Say hi').text)"
+```
+
+Your sign-in stays on your machine (`~/.config/gcloud/`), not in the project folder. Vertex AI is billed to
+the project (flash-lite costs very little for a class's worth of testing).
+
+### Option B · A Gemini API key
+
+Get a free key at https://aistudio.google.com/apikey, then in `.env` set `GOOGLE_GENAI_USE_ENTERPRISE=FALSE` and
+`GOOGLE_API_KEY=your-key`. The free tier allows about 20 requests per model per day.
 
 ## 2 · Run CineBook (booking pages + assistant)
 
@@ -66,7 +100,7 @@ uvicorn weather_app.server:app --port 8001   # the weather app: http://127.0.0.1
 Re-run a notebook offline (no model requests), from `notebooks/`:
 
 ```bash
-GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
+GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
 ```
 
 ## 5 · Open the presentation
@@ -90,5 +124,5 @@ git switch main                    # the same as agui-assistant
 
 ## 7 · Deploy to Cloud Run (optional)
 
-Follow [docs/deploy.md](docs/deploy.md): it stores the API key in Secret Manager, then runs `gcloud run deploy`.
+Follow [docs/deploy.md](docs/deploy.md): it lets Cloud Run use Gemini on Vertex AI (no key to store), then runs `gcloud run deploy`.
 Cloud Run builds the `Dockerfile` for you: you don't need Docker installed.

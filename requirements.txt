@@ -6,7 +6,7 @@ uvicorn==0.55.0           # ASGI server
 google-adk==2.15.1        # agent framework (Google)
 ag-ui-adk==0.14.0         # AG-UI endpoint for ADK agents (AG-UI project)
 a2ui-agent-sdk==0.10.0    # A2UI catalog + validator (Google)
-python-dotenv==1.2.1      # loads GOOGLE_API_KEY from .env locally
+python-dotenv==1.2.1      # loads the Gemini settings from .env locally
 
 # Notebooks
 jupyterlab==4.6.6

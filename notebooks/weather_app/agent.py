@@ -4,7 +4,7 @@
                   and puts the A2UI card in state["a2ui"], so it reaches the browser
                   as an AG-UI STATE_DELTA event.
     weather_card  builds the A2UI messages (a blueprint, not code) and validates them.
-    root_agent    the ADK agent: instruction + tool. Gemini when GOOGLE_API_KEY is set,
+    root_agent    the ADK agent: instruction + tool. Gemini when .env sets it up (Vertex AI or a key),
                   otherwise the offline stand-in from standin.py.
 """
 
@@ -77,9 +77,16 @@ A message starting with "A2UI action:" is a button click. For the action show_we
 call get_weather with the city from its context and days=5."""
 
 
+def gemini_ready() -> bool:
+    """Is Gemini set up? Vertex AI needs a Cloud project; the Gemini API needs a key."""
+    if os.getenv("GOOGLE_GENAI_USE_ENTERPRISE", "").lower() in ("true", "1"):
+        return bool(os.getenv("GOOGLE_CLOUD_PROJECT"))
+    return bool(os.getenv("GOOGLE_API_KEY"))
+
+
 def pick_model():
-    """Gemini when a key is set, otherwise the offline stand-in."""
-    if os.getenv("GOOGLE_API_KEY"):
+    """Gemini when it's set up, otherwise the offline stand-in."""
+    if gemini_ready():
         return os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     return StandInModel()
 

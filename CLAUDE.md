@@ -43,7 +43,8 @@ My bookings (browser only, `web/bookings.js`) shows in the chat and as a full pa
 - **Keep it simple:** for anything that adds complexity (auth, databases, payments, model-written A2UI), ask first.
 - **Data lives in SQLite** through `app/db.py` (standard library `sqlite3`, plain SQL). `movies.json` is synced in on
   every start; sold seats and bookings are rows. Chat sessions stay in memory.
-- Never commit or print secrets. `.env` holds `GOOGLE_API_KEY` and is git-ignored.
+- Never commit or print secrets. `.env` (git-ignored) holds the Gemini settings: a Vertex AI project
+  or a `GOOGLE_API_KEY`. Never write a real project id, account or key into tracked files.
 - Never delete files directly: move them into `_to_delete/` (git-ignored) and ask the owner to approve.
 
 ## How to work on it
@@ -57,7 +58,7 @@ cd notebooks && jupyter lab              # notebooks 01–03 + weather_app/
 - There are no automated tests: after a change, run the manual checks in `commands.md` (section 3). Save model
   requests: check the booking pages and notebooks first, the assistant last.
 - If you change `notebooks/`, re-run them offline from that folder with
-  `GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace <name>.ipynb`
+  `GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace <name>.ipynb`
   (they use the scripted stand-in model in `notebooks/weather_app/standin.py`).
 - After changing the UI: check it in the browser (light and dark theme, phone width) and in the AG-UI event log.
 - Keep the docs in step: `README.md`, `commands.md`, `docs/architecture.md`, `docs/course-map.md`, `docs/deploy.md`.

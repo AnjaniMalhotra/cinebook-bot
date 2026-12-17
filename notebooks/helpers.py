@@ -20,8 +20,9 @@ from dotenv import load_dotenv
 
 warnings.filterwarnings("ignore", message=".*httpx.*")
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-os.environ.setdefault("GOOGLE_API_KEY", "")
-print("Model:", "Gemini" if os.environ["GOOGLE_API_KEY"] else "offline stand-in (no GOOGLE_API_KEY found)")
+from weather_app.agent import gemini_ready  # noqa: E402  (after .env is loaded)
+
+print("Model:", "Gemini" if gemini_ready() else "offline stand-in (Gemini isn't set up in .env)")
 
 from ag_ui_adk import ADKAgent, add_adk_fastapi_endpoint  # noqa: E402
 from fastapi import FastAPI  # noqa: E402

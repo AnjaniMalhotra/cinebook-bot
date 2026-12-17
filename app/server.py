@@ -17,7 +17,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()  # read GOOGLE_API_KEY from .env before the agent and its model are created
+load_dotenv()  # read the Gemini settings from .env before the agent and its model are created
 
 from ag_ui_adk import ADKAgent, add_adk_fastapi_endpoint  # noqa: E402
 from fastapi import FastAPI  # noqa: E402

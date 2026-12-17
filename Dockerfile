@@ -20,5 +20,5 @@ COPY web ./web
 RUN useradd --create-home cinebook
 USER cinebook
 
-# Cloud Run sets PORT; GOOGLE_API_KEY comes from Secret Manager (see docs/deploy.md).
+# Cloud Run sets PORT; Gemini runs on Vertex AI as the service account (see docs/deploy.md).
 CMD exec uvicorn app.server:app --host 0.0.0.0 --port ${PORT}
