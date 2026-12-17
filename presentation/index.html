@@ -362,7 +362,7 @@
       <div class="grid4 reveal">
         <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="monitor"></i></div><div><b>Frontend</b><span>HTML, CSS, plain JS modules. No framework, no build.</span></div></div>
         <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="server"></i></div><div><b>Backend</b><span>Python · FastAPI on uvicorn: one JSON API.</span></div></div>
-        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="database"></i></div><div><b>Data</b><span>movies.json; seats and bookings in memory.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="database"></i></div><div><b>Data</b><span>SQLite file: seats and bookings; movies.json synced in.</span></div></div>
         <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="globe"></i></div><div><b>Hosting</b><span>One Docker container on Google Cloud Run.</span></div></div>
       </div>
     </div>
@@ -396,7 +396,7 @@
       <svg class="diagram stackmap" id="after-svg" viewBox="0 0 1000 360" role="img" aria-label="CineBook with the assistant added"></svg>
       <div class="grid3 reveal">
         <div class="glass stackcard new"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>Added: one new lane</b><span>Assistant, /agent, ADK agent, tools, Gemini: 6 Python + 5 web files.</span></div></div>
-        <div class="glass stackcard"><div class="tile c sm"><i class="ic" data-i="check"></i></div><div><b>Reused as is</b><span>Same API, seats and bill(): both ways to book share them.</span></div></div>
+        <div class="glass stackcard"><div class="tile c sm"><i class="ic" data-i="check"></i></div><div><b>Reused as is</b><span>Same API, database and bill(): both ways to book share them.</span></div></div>
         <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="tool"></i></div><div><b>Touched lightly</b><span>server.py mounts /agent; pages get a chat launcher.</span></div></div>
       </div>
     </div>

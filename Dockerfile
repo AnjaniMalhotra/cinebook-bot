@@ -1,9 +1,11 @@
 # CineBook for Cloud Run: one container serves the website and its JSON API.
+# The SQLite database lives in /tmp (writable on Cloud Run); it starts fresh with each new instance.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8080
+    PORT=8080 \
+    CINEBOOK_DB=/tmp/cinebook.db
 
 WORKDIR /srv
 

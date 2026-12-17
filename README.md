@@ -22,8 +22,20 @@ pip install -r requirements.txt
 uvicorn app.server:app --reload     # http://127.0.0.1:8000
 ```
 
-Needs Python 3.12 or newer. No API keys or database: movies come from `app/movies.json` and sold seats are kept
-in memory. Every command (manual checks, presentation, Cloud Run) is in [commands.md](commands.md).
+Needs Python 3.12 or newer. No API keys and no database server: the data lives in a small SQLite file,
+`cinebook.db`, created the first time the server starts. Every command (manual checks, presentation, Cloud Run) is in [commands.md](commands.md).
+
+## Data
+
+| What | Where | Survives a restart? |
+|---|---|---|
+| Movies and the daily schedule | `app/movies.json`, copied into the database on every start | yes |
+| Seats customers buy, and bookings | `cinebook.db` (tables `sold_seats`, `bookings`) | yes |
+| My bookings list | each visitor's browser (localStorage) | yes, per browser |
+
+**Add a movie:** add it and its shows to `app/movies.json`, then restart the server or run `python -m app.db sync`.
+The site shows it straight away; sold seats and bookings are never touched by a sync.
+**A fresh cinema** (every customer's seats and bookings removed): `python -m app.db reset`.
 
 ## How a booking works
 
@@ -62,10 +74,12 @@ A ₹30 convenience fee applies per booking; GST is included in prices.
 app/
   server.py       FastAPI: the API router, /healthz, the website
   booking_api.py  the JSON routes above
+  db.py           the SQLite database: tables, sync from movies.json, reset
+  cinema.py       movies and shows (the catalogue), read from the database
+  seats.py        which seats are sold, and reserving them (never the same seat twice)
   bookings.py     confirmed bookings, so a cancellation can free its seats
-  cinema.py       movies, shows and seats (in memory)
   extras.py       snack combos, offer codes and bill()
-  movies.json     the movies and the daily schedule (edit freely)
+  movies.json     the movies and the daily schedule (edit freely, then sync)
 web/
   index.html      the page shell, header, home sections, "How many seats?" dialog
   home.js         home page: banner, genre filters, search, theme switch, posters
@@ -91,11 +105,12 @@ READMEs in those folders list every file name. Use images you have the right to 
 gcloud run deploy cinebook --source . --region asia-south1 --allow-unauthenticated
 ```
 
-Cloud Run builds the `Dockerfile` (no local Docker needed): one container serves the site and the API on `$PORT`. Seats live in memory, so keep a single
-instance (`--max-instances 1`) for the demo; a real system would use a database.
+Cloud Run builds the `Dockerfile` (no local Docker needed): one container serves the site and the API on `$PORT`.
+There the database file lives in `/tmp`, so it starts fresh with each new instance and isn't shared between instances:
+keep a single instance (`--max-instances 1`) for the demo. A real system would use a managed database (Cloud SQL or Firestore).
 
 ## Demo limits
 
-- Seats reset when the server restarts. Payments are not real.
+- Payments are not real. Locally, seats and bookings are kept until `python -m app.db reset`; on Cloud Run, until the instance restarts.
 - My bookings is remembered per browser (there are no accounts). Cancelling frees the seats on the server.
 - Movies, cinemas, ratings, shows and prices are made up.

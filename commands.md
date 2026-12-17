@@ -19,6 +19,16 @@ uvicorn app.server:app --reload    # open http://127.0.0.1:8000
 
 Stop it with `Ctrl+C`. Port busy? Add `--port 8001`.
 
+The first start creates `cinebook.db` (SQLite) and copies `app/movies.json` into it.
+
+## 2b · The database
+
+```bash
+python -m app.db sync              # after editing app/movies.json: new movies show up without a restart
+python -m app.db reset             # a fresh cinema: every customer's seats and bookings removed
+sqlite3 cinebook.db "SELECT * FROM bookings"   # look inside (optional: needs the sqlite3 tool)
+```
+
 ## 3 · Check it by hand
 
 With the site running:
@@ -28,7 +38,9 @@ With the site running:
 3. At checkout, add a snack and try `SNACKS20`: the total drops by 20% of the snacks. `FREE` shows an error.
 4. **Confirm and pay** shows the ticket; **Download ticket** saves a PNG; **My bookings** lists it.
 5. Open the same show again: the seats you booked now show as sold.
-6. Switch the theme (☾/☀) and narrow the window to phone width: everything still fits.
+6. Restart the server (save any `.py` file, or `Ctrl+C` and start again): those seats are still sold.
+7. **My bookings → Cancel**: open the show again and the seats are free.
+8. Switch the theme (☾/☀) and narrow the window to phone width: everything still fits.
 
 ## 4 · Open the presentation
 

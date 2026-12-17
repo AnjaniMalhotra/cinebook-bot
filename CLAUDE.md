@@ -13,7 +13,8 @@ first; then `agui-assistant` is rebased on `legacy` and `main` is moved to match
 - Keep it simple and readable: plain functions, clear names, a short docstring saying *why*. Each `.py` file under 120 lines.
 - The server decides money: `extras.bill()` prices every quote and booking; the browser only shows it.
 - Frontend: plain ES modules, no build step, no framework. Shared helpers live in `web/dom.js`.
-- Ask first before adding anything heavier (auth, a database, real payments).
+- Data lives in SQLite through `app/db.py` (standard library `sqlite3`, plain SQL). Ask first before anything heavier
+  (auth, a database server, real payments).
 - Keep `README.md` in step with the code.
 
 ## How to work on it
@@ -31,10 +32,12 @@ After changing the UI, check it in the browser (light and dark theme, phone widt
 ```
 app/server.py       FastAPI app: API router, /healthz, static site
 app/booking_api.py  JSON routes: movies, shows, seats, extras, quote, book, cancel
-app/bookings.py     confirmed bookings (reference -> show, seats), cancel frees the seats
-app/cinema.py       movies, shows, seats (in memory)
+app/db.py           SQLite (cinebook.db): tables, sync() from movies.json on every start, reset
+app/bookings.py     confirmed bookings (reference -> show, date, seats), cancel frees the seats
+app/cinema.py       movies and shows (the catalogue), read from the database
+app/seats.py        sold seats by real date; reserve() (the database refuses a double sale)
 app/extras.py       snack combos, offer codes, bill()
-app/movies.json     19 movies + daily shows at 6 cinemas
+app/movies.json     19 movies + daily shows at 6 cinemas (edit, then restart or `python -m app.db sync`)
 web/                index.html, home.js, pages.js, bookings.js, dom.js, styles.css
 web/posters/        optional <movie id>.jpg posters · web/snacks/: optional <snack id>.jpg photos
 presentation/       the AG-UI & A2UI slides (static HTML, GitHub Pages)

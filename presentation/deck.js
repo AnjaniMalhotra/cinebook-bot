@@ -627,7 +627,7 @@
     { id: "agent", x: 515, y: 148, w: 140, label: "ADK agent", sub: "agent.py", ic: "sync" },
     { id: "guard", x: 515, y: 226, w: 140, label: "Guard", sub: "guards.py", ic: "shield" },
     { id: "tools", x: 695, y: 226, w: 140, label: "Tools", sub: "tools · checkout", ic: "tool" },
-    { id: "data", x: 695, y: 148, w: 140, label: "Cinema data", sub: "cinema · extras", ic: "database" },
+    { id: "data", x: 695, y: 148, w: 140, label: "Cinema data", sub: "SQLite · extras", ic: "database" },
     { id: "llm", x: 891, y: 70, w: 140, label: "Gemini", sub: "the LLM", ic: "spark" },
   ];
   const CB_EDGES = [["ui", "client"], ["render", "client"], ["ui", "render"], ["client", "wire"], ["wire", "agent"], ["agent", "guard"], ["guard", "tools"], ["tools", "data"], ["agent", "llm", "vh"]];
@@ -637,7 +637,7 @@
     { n: "llm", t: "Gemini understands", p: "It pulls out what matters and picks a tool.", f: [["film", "Movie", "Dune: Part Three", 1], ["users", "People", "2", 1], ["spark", "Picks", "find_showtimes"]] },
     { n: "client", t: "You see progress", p: "Before the tool even finishes.", f: [["zap", "Event", "TOOL_CALL_START"], ["eye", "You see", "finding showtimes…", 1]] },
     { n: "tools", t: "find_showtimes runs", p: "Plain Python looks up tonight's shows.", f: [["tool", "Calls", "find_showtimes(movie, party_size=2)"]], file: "app/tools.py" },
-    { n: "data", t: "Shows come back", p: "From the cinema data, with prices.", f: [["database", "Returns", "tonight's shows at 6 cinemas", 1]], file: "app/cinema.py" },
+    { n: "data", t: "Shows come back", p: "From the cinema data, with prices.", f: [["database", "Returns", "tonight's shows at 6 cinemas", 1]], file: "app/cinema.py · app/db.py" },
     { n: "render", t: "Show cards appear", p: "Built by code, validated, sent in state. No extra model call.", f: [["layout", "A2UI", "date chips + one card per show"], ["eye", "You see", "19:15 · 21:40 … [Pick]", 1]], file: "app/ui.py" },
     { n: "tools", t: "You tap Pick", p: "The tap goes back as an action.", f: [["tool", "Calls", "show_seat_map(show_id)"], ["seat", "Returns", "seat map, best seats D5 D6 ticked", 1]], file: "app/seatmap.py" },
     { n: "render", t: "You tap Hold: one seat just sold", p: "Only that seat is redrawn; the next best are ticked.", f: [["tool", "Calls", "hold_seats(show_id, [D5, D6])"], ["sync", "Update", "seat D5 replaced by id → D6 D7"], ["eye", "You see", "booking panel updates live", 1]], file: "app/tools.py" },
@@ -678,10 +678,10 @@
     { id: "mine", x: 80, y: 288, ic: "list", label: "My bookings", sub: "localStorage", kind: "web" },
     { id: "api", x: 412, y: 186, ic: "server", label: "FastAPI", sub: "booking_api.py", kind: "server" },
     { id: "rules", x: 572, y: 186, ic: "tool", label: "Business rules", sub: "seats · prices", kind: "server" },
-    { id: "movies", x: 732, y: 186, ic: "database", label: "movies.json", sub: "shows, cinemas", kind: "data" },
-    { id: "seats", x: 732, y: 288, ic: "seat", label: "Seats, bookings", sub: "kept in memory", kind: "data" },
+    { id: "sqlite", x: 732, y: 186, ic: "database", label: "SQLite", sub: "cinebook.db", kind: "data" },
+    { id: "movies", x: 732, y: 288, ic: "file", label: "movies.json", sub: "the catalogue", kind: "data" },
   ];
-  const LEGACY_EDGES = [["customer", "pages"], ["pages", "mine"], ["pages", "api", null, "fetch JSON · /api"], ["api", "rules"], ["rules", "movies"], ["rules", "seats", "vh"]];
+  const LEGACY_EDGES = [["customer", "pages"], ["pages", "mine"], ["pages", "api", null, "fetch JSON · /api"], ["api", "rules"], ["rules", "sqlite", null, "SQL"], ["movies", "sqlite", null, "sync on start"]];
   buildStack($("before-svg"), { tiles: LEGACY, edges: LEGACY_EDGES, outside: ["No outside", "services.", "Nothing leaves", "the container."] });
   buildStack($("after-svg"), {
     tiles: [...LEGACY,

@@ -13,3 +13,6 @@ __pycache__/
 
 # Files waiting for approval before they are deleted (never pushed)
 _to_delete/
+
+# The local database (created on first run: python -m app.db reset gives a fresh cinema)
+cinebook.db
