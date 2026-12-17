@@ -1,0 +1,8 @@
+[
+  { "id": "V01", "name": "Shree Packaging Co.", "gst_rate": 18, "terms": "net 30", "bank_changed_on": null },
+  { "id": "V02", "name": "Deccan Tyres & Spares", "gst_rate": 18, "terms": "2/10 net 30", "bank_changed_on": null },
+  { "id": "V03", "name": "CloudNest Hosting", "gst_rate": 18, "terms": "net 15", "bank_changed_on": null },
+  { "id": "V04", "name": "Swift Forklift Services", "gst_rate": 18, "terms": "net 30", "bank_changed_on": "2026-12-12" },
+  { "id": "V05", "name": "GreenLeaf Facility Services", "gst_rate": 18, "terms": "net 30", "bank_changed_on": null },
+  { "id": "V06", "name": "Pinnacle Recruitment", "gst_rate": 18, "terms": "net 45", "bank_changed_on": null }
+]

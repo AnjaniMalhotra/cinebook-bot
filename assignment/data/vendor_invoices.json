@@ -1,0 +1,12 @@
+[
+  { "id": "INV-500", "vendor": "V05", "department": "hr", "po_number": "PO-7740", "po_amount": 36000, "amount": 36000, "gst_rate": 18, "invoice_date": "2026-11-01", "due_date": "2026-12-01", "status": "paid" },
+  { "id": "INV-501", "vendor": "V01", "department": "ops", "po_number": "PO-7781", "po_amount": 186000, "amount": 186000, "gst_rate": 18, "invoice_date": "2026-11-28", "due_date": "2026-12-28", "status": "received" },
+  { "id": "INV-502", "vendor": "V02", "department": "fleet", "po_number": "PO-7790", "po_amount": 92000, "amount": 97500, "gst_rate": 18, "invoice_date": "2026-12-02", "due_date": "2027-01-01", "status": "received" },
+  { "id": "INV-503", "vendor": "V02", "department": "fleet", "po_number": "PO-7795", "po_amount": 140000, "amount": 140000, "gst_rate": 18, "invoice_date": "2026-12-10", "due_date": "2027-01-09", "status": "received" },
+  { "id": "INV-504", "vendor": "V03", "department": "tech", "po_number": "PO-7760", "po_amount": 42000, "amount": 42000, "gst_rate": 18, "invoice_date": "2026-11-20", "due_date": "2026-12-05", "status": "received" },
+  { "id": "INV-505", "vendor": "V04", "department": "ops", "po_number": "PO-7802", "po_amount": 310000, "amount": 310000, "gst_rate": 18, "invoice_date": "2026-12-08", "due_date": "2027-01-07", "status": "received" },
+  { "id": "INV-506", "vendor": "V05", "department": "hr", "po_number": "PO-7770", "po_amount": 38000, "amount": 38000, "gst_rate": 12, "invoice_date": "2026-12-01", "due_date": "2026-12-31", "status": "received" },
+  { "id": "INV-507", "vendor": "V06", "department": "hr", "po_number": "PO-7810", "po_amount": 640000, "amount": 640000, "gst_rate": 18, "invoice_date": "2026-12-14", "due_date": "2027-01-28", "status": "received" },
+  { "id": "INV-508", "vendor": "V01", "department": "ops", "po_number": null, "po_amount": null, "amount": 24000, "gst_rate": 18, "invoice_date": "2026-12-11", "due_date": "2027-01-10", "status": "received" },
+  { "id": "INV-509", "vendor": "V03", "department": "tech", "po_number": "PO-7811", "po_amount": 58000, "amount": 58000, "gst_rate": 18, "invoice_date": "2026-12-15", "due_date": "2026-12-30", "status": "received" }
+]

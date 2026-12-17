@@ -1,0 +1,19 @@
+{
+  "company": "Brightline Logistics Pvt. Ltd. (fictional)",
+  "city": "Bengaluru",
+  "sites": ["Bengaluru HQ", "Hosur warehouse", "Chennai warehouse"],
+  "employees": 240,
+  "currency": "INR",
+  "today": "2026-12-17",
+  "quarter": { "name": "Q3 FY2026-27", "from": "2026-10-01", "to": "2026-12-31" },
+  "note": "Budgets and amounts are before GST. spent_to_date is what was booked from 1 Oct to 30 Nov; December's claims and invoices are in the other files.",
+  "departments": [
+    { "id": "leadership", "name": "Leadership", "head": "E001", "q3_budget": 300000, "spent_to_date": 120000 },
+    { "id": "ops", "name": "Warehouse Operations", "head": "E002", "q3_budget": 2400000, "spent_to_date": 1710000 },
+    { "id": "fleet", "name": "Fleet & Transport", "head": "E005", "q3_budget": 3200000, "spent_to_date": 2650000 },
+    { "id": "sales", "name": "Sales", "head": "E008", "q3_budget": 900000, "spent_to_date": 610000 },
+    { "id": "tech", "name": "Technology", "head": "E010", "q3_budget": 1200000, "spent_to_date": 980000 },
+    { "id": "hr", "name": "People & HR", "head": "E012", "q3_budget": 450000, "spent_to_date": 300000 },
+    { "id": "fin", "name": "Finance", "head": "E014", "q3_budget": 350000, "spent_to_date": 220000 }
+  ]
+}
