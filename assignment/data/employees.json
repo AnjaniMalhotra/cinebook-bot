@@ -1,18 +1,8 @@
 [
-  { "id": "E001", "name": "Arjun Mehta", "role": "Chief Executive Officer", "department": "leadership", "grade": "L5", "manager": null },
-  { "id": "E002", "name": "Kavya Nair", "role": "Head of Warehouse Operations", "department": "ops", "grade": "L4", "manager": "E001" },
-  { "id": "E003", "name": "Imran Shaikh", "role": "Warehouse Supervisor, Hosur", "department": "ops", "grade": "L2", "manager": "E002" },
-  { "id": "E004", "name": "Divya Rao", "role": "Inventory Analyst", "department": "ops", "grade": "L1", "manager": "E002" },
-  { "id": "E005", "name": "Suresh Pillai", "role": "Head of Fleet", "department": "fleet", "grade": "L4", "manager": "E001" },
-  { "id": "E006", "name": "Ananya Ghosh", "role": "Route Planner", "department": "fleet", "grade": "L2", "manager": "E005" },
-  { "id": "E007", "name": "Vikram Joshi", "role": "Driver Lead", "department": "fleet", "grade": "L1", "manager": "E005" },
-  { "id": "E008", "name": "Neha Bansal", "role": "Head of Sales", "department": "sales", "grade": "L4", "manager": "E001" },
-  { "id": "E009", "name": "Rahul Verma", "role": "Key Account Manager", "department": "sales", "grade": "L2", "manager": "E008" },
-  { "id": "E010", "name": "Farah Khan", "role": "Head of Technology", "department": "tech", "grade": "L4", "manager": "E001" },
-  { "id": "E011", "name": "Karthik Subramanian", "role": "Software Engineer", "department": "tech", "grade": "L2", "manager": "E010" },
-  { "id": "E012", "name": "Pooja Desai", "role": "Head of People", "department": "hr", "grade": "L4", "manager": "E001" },
-  { "id": "E013", "name": "Siddharth Menon", "role": "Accounts Payable Executive", "department": "fin", "grade": "L2", "manager": "E014" },
-  { "id": "E014", "name": "Lakshmi Krishnan", "role": "Chief Financial Officer", "department": "fin", "grade": "L5", "manager": "E001" },
-  { "id": "E015", "name": "Aditya Kulkarni", "role": "Sales Executive", "department": "sales", "grade": "L1", "manager": "E008" },
-  { "id": "E016", "name": "Sneha Reddy", "role": "Finance Analyst", "department": "fin", "grade": "L1", "manager": "E014" }
+  { "id": "E1", "name": "Arjun Mehta",  "role": "CEO",                 "manager": null },
+  { "id": "E2", "name": "Kavya Nair",   "role": "Head of Operations",  "manager": "E1" },
+  { "id": "E3", "name": "Imran Shaikh", "role": "Warehouse Supervisor", "manager": "E2" },
+  { "id": "E4", "name": "Divya Rao",    "role": "Inventory Analyst",   "manager": "E2" },
+  { "id": "E5", "name": "Suresh Pillai", "role": "Head of Fleet",      "manager": "E1" },
+  { "id": "E6", "name": "Ananya Ghosh", "role": "Route Planner",       "manager": "E5" }
 ]

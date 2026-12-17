@@ -85,7 +85,7 @@ web/posters/      optional <movie id>.jpg posters · web/snacks/: optional <snac
 notebooks/        3 teaching notebooks (weather example), helpers.py, weather_app/ (agent, server, index.html)
 docs/             architecture, course map, deploy (Cloud Run), troubleshooting
 presentation/     the AG-UI & A2UI slides (static HTML, GitHub Pages)
-assignment/       students' hands-on: LedgerDesk finance assistant (problem statement, policy, data; no solution)
+assignment/       students' hands-on: ClaimDesk expense-claim assistant (problem statement, data; no solution)
 commands.md       every command to run, test and deploy
 ```
 

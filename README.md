@@ -123,7 +123,7 @@ cinebook-bot/
 ├── notebooks/             three short notebooks + a tiny weather app (AG-UI + A2UI)
 ├── docs/                  architecture, course map, deployment, troubleshooting
 ├── presentation/          the AG-UI & A2UI slides (static; GitHub Pages ready)
-├── assignment/            hands-on for students: LedgerDesk, a finance assistant (problem statement + data)
+├── assignment/            hands-on for students: ClaimDesk, an expense-claim assistant (problem statement + data)
 ├── commands.md            every command to set up, run, test and deploy
 ├── Dockerfile             what Cloud Run builds when you deploy (no local Docker needed)
 └── requirements.txt       every Python package, pinned
@@ -133,9 +133,9 @@ Every Python file is under 120 lines.
 
 ## Assignment
 
-[assignment/](assignment/) is the hands-on after this module: students act as the FDE for a made-up logistics
-company and build **LedgerDesk**, an AG-UI + A2UI assistant for expense claims, vendor invoices and budgets.
-It's a problem statement with policy, data and acceptance scenarios: no solution is included.
+[assignment/](assignment/) is the hands-on after this module: students build **ClaimDesk**, a small AG-UI + A2UI
+assistant where employees submit expense claims and managers approve them. It's a one-page problem statement with
+four rules, sample data and six checks: no solution is included.
 
 ## Notebooks
 
