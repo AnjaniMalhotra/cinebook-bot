@@ -4,6 +4,8 @@ An interactive, 23-slide presentation that explains AG-UI and A2UI. It covers wh
 differ, a side-by-side demo (plain chat vs + AG-UI vs + AG-UI + A2UI), and the architecture step by step. It ends
 with the CineBook booking assistant as the worked example.
 
+**▶ Live: https://anjanimalhotra.github.io/cinebook-bot/presentation/**
+
 Three static files, no build step: `index.html`, `style.css`, `deck.js`.
 
 ## Open it locally
@@ -22,9 +24,11 @@ python3 -m http.server 8090   # open http://127.0.0.1:8090
 
 ## Host it on GitHub Pages
 
-1. Push the repository to GitHub.
-2. **Settings → Pages → Build and deployment**: Source *Deploy from a branch*, Branch `main`, folder `/ (root)`.
-3. After a minute it's live at `https://<your-user>.github.io/<repo-name>/presentation/`.
+This repository already serves it from the `main` branch at https://anjanimalhotra.github.io/cinebook-bot/presentation/.
+Every push to `main` updates it within a minute or two. To host your own copy (a fork):
+
+1. **Settings → Pages → Build and deployment**: Source *Deploy from a branch*, Branch `main`, folder `/ (root)`.
+2. After a minute it's live at `https://<your-user>.github.io/<repo-name>/presentation/`.
 
 ## Edit it
 

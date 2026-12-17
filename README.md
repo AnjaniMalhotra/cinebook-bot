@@ -6,11 +6,13 @@ Pick a movie, a date and a showtime, choose your seats, add snacks and an offer 
 This is the **existing booking system**: a plain website with a small JSON API, and no AI. It is the "before"
 picture for a course on agent user interfaces.
 
+**▶ Live presentation (AG-UI & A2UI): https://anjanimalhotra.github.io/cinebook-bot/presentation/**
+
 ## Branches
 
 | Branch | What it has |
 |---|---|
-| `legacy` | The booking site with no AI (this README), plus the [presentation](presentation/) on AG-UI and A2UI |
+| `legacy` | The booking site with no AI (this README), plus the [presentation](https://anjanimalhotra.github.io/cinebook-bot/presentation/) on AG-UI and A2UI |
 | `agui-assistant` | Everything in `legacy`, plus an AI booking assistant (Google ADK + AG-UI + A2UI), teaching notebooks and a hands-on assignment |
 | `main` | The same as `agui-assistant`: the finished project |
 

@@ -44,6 +44,8 @@ With the site running:
 
 ## 4 · Open the presentation
 
+Live version: https://anjanimalhotra.github.io/cinebook-bot/presentation/. To run it locally:
+
 ```bash
 cd presentation
 python3 -m http.server 8090        # open http://127.0.0.1:8090
