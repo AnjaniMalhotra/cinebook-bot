@@ -146,9 +146,12 @@ export const clearError = () => { $("error").hidden = true; };
 /** Turn raw errors into a message the customer (or a student) can act on. */
 export function showError(message = "") {
   const quota = /RESOURCE_EXHAUSTED|429|quota/i.test(message);
+  const billing = /paid billing account/i.test(message);
   $("error").textContent = quota
-    ? "Gemini's free-tier limit is used up for this model. Try again later, or set another GEMINI_MODEL in .env."
-    : `Something went wrong: ${message.slice(0, 200)}`;
+    ? "Gemini's request limit is reached for this model. Try again in a minute, or set another GEMINI_MODEL in .env."
+    : billing
+      ? "Vertex AI needs a full (paid) billing account on this Google Cloud project. See docs/troubleshooting.md."
+      : `Something went wrong: ${message.slice(0, 200)}`;
   $("error").hidden = false;
   scrollThread();
 }

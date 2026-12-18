@@ -5,7 +5,8 @@ the same project: Cloud Run's service account calls it, so there is no key to st
 
 ## Before you start
 
-- A Google Cloud project with **billing enabled** (Cloud Run has a free tier, but billing must be on)
+- A Google Cloud project with a **full (paid) billing account**: Gemini on Vertex AI needs one, and Cloud Run
+  needs billing on (Cloud Run itself has a free tier)
 - The `gcloud` CLI: https://cloud.google.com/sdk/docs/install
 
 ## 1 · Sign in and pick a project

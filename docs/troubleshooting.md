@@ -2,10 +2,10 @@
 
 | What you see | Likely cause and fix |
 |---|---|
-| Red message: "free-tier limit is used up" | Gemini's free tier allows a limited number of requests **per model per day**. Wait for the reset, set another `GEMINI_MODEL` in `.env` (each model has its own limit), or enable billing. Usage: https://ai.dev/rate-limit |
+| Red message: "request limit is reached" | Too many requests (`429`). On Vertex AI, wait a minute (your project's per-minute quota); with an API key, the free tier's daily limit per model is used up (https://ai.dev/rate-limit). Or set another `GEMINI_MODEL` in `.env` |
 | `API key not valid` | Option B (key): `.env` is missing or the key is wrong. Copy `.env.example` to `.env` and paste a key |
 | `DefaultCredentialsError` / `Reauthentication is needed` | Option A (Vertex AI): run `gcloud auth application-default login` again |
-| `403` "Access requires an eligible paid billing account" (Vertex AI) | The project's billing account is a free trial or isn't linked. Newer Gemini models on Vertex need a full (paid) billing account: Console → **Billing** → upgrade or link one. Or use option B, an API key |
+| Red message: "needs a full (paid) billing account", or `403` "Access requires an eligible paid billing account" (Vertex AI) | The project's billing account is a free trial or isn't linked. Newer Gemini models on Vertex need a full (paid) billing account: Console → **Billing** → upgrade or link one. Or use option B, an API key |
 | `403 PERMISSION_DENIED` (Vertex AI) | The Vertex AI API is off, or your account can't use the project: `gcloud services enable aiplatform.googleapis.com`, and check `GOOGLE_CLOUD_PROJECT` in `.env` |
 | `404` for the model | Your key or project can't use `GEMINI_MODEL`, or the model was retired. List models with `client.models.list()` from `google-genai` |
 | "Loading movies…" never ends | The server isn't running, or you opened the HTML file directly. Run `uvicorn app.server:app --reload` and use http://127.0.0.1:8000 |

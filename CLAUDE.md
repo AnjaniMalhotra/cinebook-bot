@@ -34,7 +34,7 @@ My bookings (browser only, `web/bookings.js`) shows in the chat and as a full pa
   change quickly. Versions are pinned in `requirements.txt`.
 - **Tools build the A2UI; the model doesn't write it.** Every surface goes through `validate_payload` before sending.
 - **A2UI travels in shared state** (`state["a2ui"]`). Don't add custom event types.
-- **Save model requests** (free tier: about 20 per model per day). Use `skip_summarization` when the screen already
+- **Save model requests** (Vertex AI bills each one; an API key's free tier allows about 20 per model per day). Use `skip_summarization` when the screen already
   shows the result. Don't add extra LLM calls without a reason.
 - Frontend files (`web/`) can be longer, but keep them tidy. Plain ES modules, no build step; `@ag-ui/client` loads
   from a pinned CDN URL. Shared helpers (`$`, `el`, `api`, formatting) live in `web/dom.js`: import them, don't copy them.

@@ -11,12 +11,15 @@ pip install -r requirements.txt
 cp .env.example .env               # then set up Gemini (below)
 ```
 
-The assistant needs Gemini. Pick **one** of the two ways below. Without either, the booking pages still work,
+The assistant needs Gemini. **Option A (Vertex AI) is what this project uses**; option B is a fallback for anyone
+without a Cloud project. Without either, the booking pages still work,
 but the assistant answers with an error.
 
 ### Option A · Gemini on Vertex AI (your Google Cloud project, no key)
 
-You need a Google Cloud project with billing on, and the `gcloud` CLI (https://cloud.google.com/sdk/docs/install).
+You need a Google Cloud project with a **full (paid) billing account** and the `gcloud` CLI
+(https://cloud.google.com/sdk/docs/install). A free-trial account gets `403 ... eligible paid billing account`:
+in the Cloud Console, **Billing → Activate full account** (any trial credit is still used first).
 
 ```bash
 gcloud auth login                                  # sign in with the Google account that owns the project
@@ -37,10 +40,10 @@ GOOGLE_CLOUD_LOCATION=global
 Check that it works (one small model request):
 
 ```bash
-python -c "from dotenv import load_dotenv; load_dotenv(); from google import genai; print(genai.Client().models.generate_content(model='gemini-3.5-flash-lite', contents='Say hi').text)"
+python -c "from dotenv import load_dotenv; load_dotenv('.env'); from google import genai; c = genai.Client(); print(c.models.generate_content(model='gemini-3.5-flash-lite', contents='Say hi').text)"
 ```
 
-Your sign-in stays on your machine (`~/.config/gcloud/`), not in the project folder. Vertex AI is billed to
+Your sign-in stays on your machine (`~/.config/gcloud/`), not in the project folder, and `.env` holds no secret. Vertex AI is billed to
 the project (flash-lite costs very little for a class's worth of testing).
 
 ### Option B · A Gemini API key
@@ -116,6 +119,8 @@ Keys: `→` / `←` next and previous, `O` all slides, `T` light/dark, `F` full 
 
 ## 6 · Switch branches
 
+(Only in a `git clone`; a zip copy has just the finished project, the same as `main`.)
+
 ```bash
 git switch legacy                  # the booking site, no AI
 git switch agui-assistant          # the site + the AI booking assistant + notebooks + assignment
@@ -126,3 +131,12 @@ git switch main                    # the same as agui-assistant
 
 Follow [docs/deploy.md](docs/deploy.md): it lets Cloud Run use Gemini on Vertex AI (no key to store), then runs `gcloud run deploy`.
 Cloud Run builds the `Dockerfile` for you: you don't need Docker installed.
+
+## 8 · Share the project as a zip
+
+```bash
+git archive --format=zip --prefix=cinebook-bot/ -o cinebook-bot.zip main
+```
+
+`git archive` packs only the files in git, so `.venv/`, `.env`, `cinebook.db` and other local files stay out.
+`*.zip` is git-ignored, so the zip is never pushed. Teammates unzip it and follow section 1.
