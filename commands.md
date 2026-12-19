@@ -11,6 +11,16 @@ pip install -r requirements.txt
 cp .env.example .env               # then set up Gemini (below)
 ```
 
+Using [uv](https://docs.astral.sh/uv/)? It is faster and fetches Python 3.12 for you:
+
+```bash
+uv venv .venv --python 3.12
+uv pip install -r requirements.txt
+```
+
+**Windows:** activate with `.venv\Scripts\activate` (PowerShell or Command Prompt) and type `python` where this
+file says `python3`. Everything else is the same.
+
 The assistant needs Gemini. **Option A (Vertex AI) is what this project uses**; option B is a fallback for anyone
 without a Cloud project. Without either, the booking pages still work,
 but the assistant answers with an error.

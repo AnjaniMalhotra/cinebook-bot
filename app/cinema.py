@@ -54,7 +54,8 @@ def day_label(day: int) -> str:
     """"Today", "Tomorrow", then e.g. "Fri 4 Dec"."""
     if day < 2:
         return ["Today", "Tomorrow"][day]
-    return show_date(day).strftime("%a %-d %b")
+    when = show_date(day)
+    return f"{when:%a} {when.day} {when:%b}"  # not "%-d": Windows doesn't support it
 
 
 def slot(show_id: str) -> tuple[str, str]:
