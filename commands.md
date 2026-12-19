@@ -10,6 +10,16 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+Using [uv](https://docs.astral.sh/uv/)? It is faster and fetches Python 3.12 for you:
+
+```bash
+uv venv .venv --python 3.12
+uv pip install -r requirements.txt
+```
+
+**Windows:** activate with `.venv\Scripts\activate` (PowerShell or Command Prompt) and type `python` where this
+file says `python3`. Everything else is the same.
+
 ## 2 · Run the booking site
 
 ```bash
