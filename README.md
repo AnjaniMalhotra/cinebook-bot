@@ -122,7 +122,7 @@ cinebook-bot/
 │   ├── styles.css         the site · assistant.css: the chat and its A2UI cards
 │   ├── posters/           optional movie posters (see posters/README.md)
 │   └── snacks/            optional snack combo photos (see snacks/README.md)
-├── notebooks/             three short notebooks + a tiny weather app (AG-UI + A2UI)
+├── notebooks/             AG-UI basics, A2UI basics, then a small weather app built from scratch
 ├── docs/                  architecture, course map, deployment, troubleshooting
 ├── presentation/          the AG-UI & A2UI slides (static; GitHub Pages ready)
 ├── assignment/            hands-on for students: ClaimDesk, an expense-claim assistant (problem statement + data)
@@ -141,17 +141,27 @@ four rules, sample data and six checks: no solution is included.
 
 ## Notebooks
 
-Three short notebooks teach the two protocols on a tiny **weather** example, before we open the CineBook code.
+The course goes from the basics to a mini project to the full product:
+
+```mermaid
+flowchart LR
+    n1["01 · AG-UI basics<br/>notebook, standalone"] --> n2["02 · A2UI basics<br/>notebook, standalone"]
+    n2 --> n3["03 · Weather app<br/>built from scratch in a notebook"]
+    n3 --> wa["weather_app/<br/>the same code as Python files,<br/>run in the browser"]
+    wa --> cb["CineBook<br/>the full product"]
+```
 
 | # | Notebook | Teaches |
 |---|---|---|
-| 01 | `01_agui_basics` | AG-UI: events, the SSE stream, `RunAgentInput`, an ADK agent served over AG-UI |
-| 02 | `02_a2ui_basics` | A2UI: surface → components → data model, binding, the catalog, actions |
-| 03 | `03_weather_app` | Both together: a weather agent whose tool sends an A2UI card through AG-UI state |
+| 01 | `01_agui_basics` | AG-UI on its own: events, the SSE stream, `RunAgentInput`, a tiny dice agent served over AG-UI, shared state |
+| 02 | `02_a2ui_basics` | A2UI on its own (a coffee order card): surface → components → data, binding, one-part updates, a CheckBox, actions, the catalog |
+| 03 | `03_weather_app` | The mini project, step by step: data → A2UI card → tool → agent → serve over AG-UI → a button click |
 
-`notebooks/weather_app/` is the whole use case: `agent.py` (tool + A2UI card + agent), `server.py` (AG-UI endpoint),
-`index.html` (AG-UI client, a small A2UI renderer and a live event log). Without Gemini set up in `.env`, a scripted
-stand-in model (`standin.py`) picks the tool calls; ADK, ag-ui-adk, the tools and the event stream are real.
+01 and 02 use no app at all. 03 builds a weather app from scratch, and `notebooks/weather_app/` holds **the same
+code as Python files**, one per step (`forecast.py`, `card.py`, `agent.py`, `server.py`, plus `index.html`, the
+browser side), so students see it run as a real web app. Without Gemini set up in `.env`, an offline stand-in model
+picks the tool calls (`offline_model.py` for the notebooks, `weather_app/standin.py` for the app); ADK, ag-ui-adk,
+the tools and the event stream are real.
 
 ## Images
 

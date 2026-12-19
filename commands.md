@@ -154,8 +154,8 @@ Switch the theme (☾/☀) and narrow the window to phone width: everything stil
 
 ```bash
 cd notebooks
-jupyter lab                                  # open 01_agui_basics, 02_a2ui_basics, 03_weather_app
-uvicorn weather_app.server:app --port 8001   # the weather app: http://127.0.0.1:8001
+jupyter lab                                  # 01_agui_basics → 02_a2ui_basics → 03_weather_app, in that order
+uvicorn weather_app.server:app --port 8001   # after notebook 03: the same weather app as files, http://127.0.0.1:8001
 ```
 
 Re-run a notebook offline (no model requests), from `notebooks/`:

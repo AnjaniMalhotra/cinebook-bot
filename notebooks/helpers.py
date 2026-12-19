@@ -1,10 +1,11 @@
-"""Small helpers for the notebooks, so each cell can focus on one idea.
+"""Plumbing for the notebooks, so each cell can focus on one idea. Not part of any app.
+(The model, Gemini or an offline stand-in, is in offline_model.py.)
 
-    serve(agent)          put an ADK agent behind an AG-UI endpoint, inside the notebook
-    run(client, text)     one AG-UI run: send a RunAgentInput, return the streamed events
-    show(events)          print the events as a readable table
-    state_from(events)    rebuild the shared state from STATE_SNAPSHOT / STATE_DELTA events
-    preview(messages)     draw A2UI messages as HTML in the notebook
+    serve(agent)               put an ADK agent behind an AG-UI endpoint, inside the notebook
+    run(client, text)          one AG-UI run: send a RunAgentInput, return the streamed events
+    show(events)               print the events as a readable table
+    state_from(events)         rebuild the shared state from STATE_SNAPSHOT / STATE_DELTA events
+    preview(messages)          draw A2UI messages as HTML in the notebook
 """
 
 from __future__ import annotations
@@ -13,15 +14,8 @@ import html
 import json
 import uuid
 import warnings
-from pathlib import Path
 
-from dotenv import load_dotenv
-
-warnings.filterwarnings("ignore", message=".*httpx.*")
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-from weather_app.agent import gemini_ready  # noqa: E402  (after .env is loaded)
-
-print("Model:", "Gemini" if gemini_ready() else "offline stand-in (Gemini isn't set up in .env)")
+warnings.filterwarnings("ignore", message=".*httpx.*")  # before the imports: TestClient warns as it loads
 
 from ag_ui_adk import ADKAgent, add_adk_fastapi_endpoint  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
@@ -54,6 +48,18 @@ def show(events: list[dict], width: int = 80) -> None:
         print(f"{n:>2}  {event['type']:<22} {text[:width] + ('…' if len(text) > width else '')}")
 
 
+def _set(data: dict, path: str, value) -> dict:
+    """Put a value at a path like "/week/2" (the path "/" replaces everything)."""
+    *parents, last = [p for p in path.split("/") if p] or [None]
+    if last is None:
+        return value
+    node = data
+    for key in parents:
+        node = node.setdefault(key, {})
+    node[last] = value
+    return data
+
+
 def state_from(events: list[dict]) -> dict:
     """What a client does: start from the snapshot, then apply each JSON Patch in order."""
     state: dict = {}
@@ -61,29 +67,19 @@ def state_from(events: list[dict]) -> dict:
         if event["type"] == "STATE_SNAPSHOT":
             state = event["snapshot"]
         for op in event.get("delta", []) if event["type"] == "STATE_DELTA" else []:
-            *parents, last = [p for p in op["path"].split("/") if p]
-            node = state
-            for key in parents:
-                node = node.setdefault(key, {})
-            if op["op"] == "remove":
-                node.pop(last, None)
-            else:
-                node[last] = op["value"]
+            state = _set(state, op["path"], op.get("value"))
     return state
 
 
 def preview(messages: list[dict]) -> HTML:
-    """A tiny A2UI renderer: apply the messages, then draw the tree from "root"."""
+    """A tiny A2UI renderer: apply the messages in order, then draw the tree from "root"."""
     components, data = {}, {}
     for msg in messages:
         for c in msg.get("updateComponents", {}).get("components", []):
             components[c["id"]] = c                     # add or replace by id
         if "updateDataModel" in msg:
             update = msg["updateDataModel"]
-            if update.get("path", "/") == "/":
-                data = dict(update["value"])
-            else:
-                data[update["path"].strip("/")] = update["value"]
+            data = _set(data, update.get("path", "/"), update["value"])
 
     def read(value):                                    # {"@path": "/temp"} -> the value in the data model
         if isinstance(value, dict) and "@path" in value:
@@ -92,6 +88,9 @@ def preview(messages: list[dict]) -> HTML:
                 node = node[int(key)] if isinstance(node, list) else (node or {}).get(key)
             return node
         return value
+
+    def say(value) -> str:                              # a bound value with no data yet shows as nothing
+        return "" if read(value) is None else html.escape(str(read(value)))
 
     def draw(cid: str) -> str:
         c = components.get(cid)
@@ -105,9 +104,12 @@ def preview(messages: list[dict]) -> HTML:
             return f'<div style="border:1px solid #a68bff;border-radius:12px;padding:12px 16px;max-width:340px">{draw(c["child"])}</div>'
         if kind == "Button":
             return f'<button style="background:#7656ee;color:#fff;border:0;border-radius:8px;padding:6px 12px">{draw(c["child"])}</button>'
+        if kind == "CheckBox":
+            ticked = "checked" if read(c["value"]) else ""
+            return f'<label><input type="checkbox" disabled {ticked}> {say(c["label"])}</label>'
         if kind == "Text":
             size = "font-size:12px;opacity:.7" if c.get("variant") == "caption" else ""
-            return f'<span style="{size}">{html.escape(str(read(c["text"])))}</span>'
+            return f'<span style="{size}">{say(c["text"])}</span>'
         return f'<b style="color:#e5484d">Refused unknown component "{html.escape(kind)}"</b>'
 
     return HTML(draw("root"))

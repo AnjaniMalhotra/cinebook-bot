@@ -4,7 +4,7 @@
 agent and the app a person uses. This page explains it with CineBook's own code and **a real event log** recorded
 from one booking.
 
-> New to it? Run `notebooks/01_agui_basics.ipynb` first: it builds the same ideas on a tiny weather agent.
+> New to it? Run `notebooks/01_agui_basics.ipynb` first: the same ideas on a tiny dice agent, without any app.
 
 ## The idea in one picture
 

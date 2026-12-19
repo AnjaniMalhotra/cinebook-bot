@@ -1,4 +1,4 @@
-"""Serve the weather agent over AG-UI, plus the one-page app.
+"""Step 5 · Serve the weather agent over AG-UI, plus the one-page app (Step 6: index.html).
 
 Run it from the notebooks folder:
     cd notebooks

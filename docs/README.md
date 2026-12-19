@@ -14,7 +14,7 @@ The files are numbered in reading order. Each one is short and uses CineBook's o
 | 05 | [05-troubleshooting.md](05-troubleshooting.md) | what an error means and how to fix it |
 | 06 | [06-course-map.md](06-course-map.md) | for teachers: which lecture uses which file, and exercises |
 
-Prefer to learn by running code? The notebooks teach the same ideas on a tiny weather agent first:
+Prefer to learn by running code? Start with the notebooks: AG-UI and A2UI on their own first, then a small weather app built from scratch:
 `notebooks/01_agui_basics.ipynb` → `02_a2ui_basics.ipynb` → `03_weather_app.ipynb`. The slides are in
 [presentation/](../presentation/) ([live](https://anjanimalhotra.github.io/cinebook-bot/presentation/)).
 
