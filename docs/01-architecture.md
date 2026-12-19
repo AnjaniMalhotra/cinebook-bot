@@ -5,26 +5,69 @@ The map of the whole project. For the two protocols in depth, with real logs and
 
 ## The pieces
 
-```
- Browser (web/)                                   Server (app/)
-┌─────────────────────────────┐  AG-UI (SSE)  ┌────────────────────────────────────┐
-│ home.js     home page       │               │ server.py   FastAPI + ag-ui-adk      │
-│ assistant.js @ag-ui/client  │ ────────────► │             POST /agent, /api/*      │
-│ view.js     chat, panel     │ ◄──────────── │ agent.py    ADK LlmAgent (Gemini)    │
-│ a2ui.js     draws A2UI      │    events     │ tools.py    find_showtimes,          │
-└─────────────────────────────┘               │             show_seat_map, hold_seats│
-                                              │ checkout.py add_extras, book_tickets │
-                                              │ guards.py   before_tool_callback     │
-                                              │ ui.py, seatmap.py  A2UI + validator  │
-                                              │ extras.py   snacks, offers, bill()   │
-                                              │ booking_api.py  /api/* for the pages │
-                                              │ cinema.py   movies, shows            │
-                                              │ seats.py    sold seats, reserve()    │
-                                              │ db.py       SQLite: cinebook.db      │
-                                              └────────────────────────────────────┘
+Every file, and who calls whom. Read it top to bottom: the browser, the two doors into the server, then the agent
+side on the left and the plain business code it shares with the booking pages on the right.
+
+```mermaid
+flowchart TB
+    subgraph Browser["Browser · web/"]
+        direction LR
+        home["home.js<br/>home page, chat open/close"]
+        pages["pages.js<br/>booking pages"]
+        assistant["assistant.js<br/>@ag-ui/client"]
+        view["view.js<br/>chat, booking panel"]
+        a2uijs["a2ui.js<br/>draws A2UI screens"]
+        assistant --> view --> a2uijs
+    end
+
+    subgraph Server["Server · app/"]
+        serverpy["server.py · FastAPI"]
+
+        subgraph AgentSide["The assistant"]
+            agent["agent.py<br/>ADK LlmAgent + instruction"]
+            guards["guards.py<br/>no booking without approval"]
+            tools["tools.py · checkout.py<br/>the agent's tools"]
+            screens["ui.py · seatmap.py<br/>A2UI screens + validator"]
+        end
+
+        api["booking_api.py<br/>JSON for the pages"]
+
+        subgraph Business["Plain business code: no AI"]
+            extras["extras.py<br/>bill(): snacks, offers"]
+            cinema["cinema.py<br/>movies, shows"]
+            seats["seats.py · bookings.py<br/>sold seats, bookings"]
+            db[("db.py<br/>SQLite: cinebook.db")]
+        end
+    end
+
+    gemini(["Gemini<br/>on Vertex AI"])
+
+    assistant <-->|"AG-UI: POST /agent<br/>events back (SSE)"| serverpy
+    pages <-->|"JSON: /api/..."| api
+    serverpy --> agent
+    serverpy --> api
+    agent <--> gemini
+    agent --> tools
+    guards -. "checks before book_tickets" .-> tools
+    tools --> screens
+    tools --> extras & cinema & seats
+    api --> extras & cinema & seats
+    cinema & seats --> db
 ```
 
 ## Two ways to book, one cinema
+
+```mermaid
+flowchart LR
+    you(["Customer"])
+    you -->|"clicks"| pages["Booking pages<br/>web/pages.js"]
+    you -->|"chats and taps cards"| chat["Assistant<br/>web/assistant.js"]
+    pages -->|"plain JSON, no model"| api["booking_api.py"]
+    chat -->|"AG-UI, Gemini picks a tool"| tools["tools.py · checkout.py"]
+    api --> same["the same functions:<br/>extras.bill() · cinema.py · seats.py"]
+    tools --> same
+    same --> db[("one SQLite database")]
+```
 
 The **booking pages** (`web/pages.js`) are an ordinary website: movie → showtimes → seats → checkout. They call
 plain JSON routes in `booking_api.py` (`GET /api/movies/{id}/shows`, `GET /api/shows/{id}`, `GET /api/extras`,
@@ -34,6 +77,29 @@ the same SQLite database (`app/db.py`), so both paths see the same seats: book D
 discuss *chat vs generative UI vs a classic UI*.
 
 ## One booking with the assistant, step by step
+
+The booking panel in the chat shows five stages (`state["booking"]["stage"]`). Each arrow is a click or a message,
+and the tool the agent calls for it:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> ChooseShow: "2 tickets for Ramayana"<br/>find_showtimes
+    ChooseShow --> ChooseShow: date chip<br/>find_showtimes
+    ChooseShow --> ChooseSeats: Pick<br/>show_seat_map
+    ChooseSeats --> ChooseSeats: Hold, but D5 just sold<br/>hold_seats
+    ChooseSeats --> AddSnacks: Hold seats<br/>hold_seats
+    AddSnacks --> ConfirmPayment: Continue to pay<br/>add_extras, confirm_payment
+    ConfirmPayment --> Booked: Pay now<br/>book_tickets
+    ConfirmPayment --> AddSnacks: Cancel
+    Booked --> [*]
+
+    ChooseShow: Choose a show
+    ChooseSeats: Choose seats
+    AddSnacks: Add snacks
+    ConfirmPayment: Confirm payment
+    Booked: Booked · e-ticket
+```
 
 | # | What happens | Protocol | Where in the code |
 |---|---|---|---|

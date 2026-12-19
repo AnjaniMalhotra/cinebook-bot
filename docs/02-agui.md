@@ -10,13 +10,27 @@ from one booking.
 
 The page sends **one request**. The agent answers with **many small events**, as they happen.
 
-```
- Browser (web/assistant.js)                       Server (app/server.py)
- ┌────────────────────────┐  1 request: RunAgentInput  ┌────────────────────────┐
- │  @ag-ui/client          │ ─────────────────────────► │ ag-ui-adk  (ADKAgent)   │
- │  HttpAgent              │                            │   runs the ADK agent    │
- │                         │ ◄───────────────────────── │   (app/agent.py)        │
- └────────────────────────┘  many events (SSE stream)  └────────────────────────┘
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Page<br/>@ag-ui/client (assistant.js)
+    participant S as Server<br/>ag-ui-adk (server.py)
+    participant A as ADK agent<br/>(agent.py + Gemini)
+    participant T as Tool<br/>(tools.py)
+
+    P->>S: POST /agent · RunAgentInput<br/>("2 tickets for Ramayana tonight after 7 pm")
+    S-->>P: RUN_STARTED
+    S->>A: run the agent
+    A-->>S: call find_showtimes(...)
+    S-->>P: TOOL_CALL_START · TOOL_CALL_ARGS · TOOL_CALL_END
+    S->>T: find_showtimes(movie, after, party_size, day)
+    T-->>S: result + writes state (booking, a2ui)
+    S-->>P: TOOL_CALL_RESULT
+    S-->>P: STATE_DELTA (the showtime cards)
+    A-->>S: reply text, word by word
+    S-->>P: TEXT_MESSAGE_START · CONTENT · CONTENT · END
+    S-->>P: STATE_SNAPSHOT · RUN_FINISHED
+    Note over P,S: One request, one open HTTP response,<br/>many events (Server-Sent Events)
 ```
 
 Without AG-UI, a chat page gets one finished block of text at the end. With AG-UI it gets everything **while it
@@ -113,6 +127,22 @@ STATE_DELTA  [{"op": "add", "path": "/booking", "value": {"movie": "Ramayana Par
 onStateChanged: ({ state }) => view.renderState(state, onA2UIAction),
 ```
 
+The whole round trip:
+
+```mermaid
+flowchart LR
+    subgraph Server
+        tool["Tool writes<br/>tool_context.state"] --> adk["ag-ui-adk sees<br/>what changed"]
+    end
+    adk -->|"STATE_DELTA<br/>(JSON Patch: only the change)"| client
+    subgraph Browser
+        client["@ag-ui/client applies<br/>the patch to its copy"] --> changed["onStateChanged"]
+        changed -->|"state.booking"| panel["Booking panel<br/>view.js"]
+        changed -->|"state.a2ui"| card["Chat card<br/>a2ui.js"]
+    end
+    client -. "its copy goes back as<br/>RunAgentInput.state on the next run" .-> tool
+```
+
 Two keys, two jobs:
 
 | Key | Written by | Drawn by |
@@ -128,7 +158,28 @@ Two keys, two jobs:
 ## 4 · A click is just another run
 
 Buttons on an A2UI screen don't call the server directly. The page turns a click into a normal user message that
-starts with `A2UI action:` and runs the agent again. Real message sent when **Pick** was tapped:
+starts with `A2UI action:` and runs the agent again.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant R as a2ui.js<br/>(renderer)
+    participant P as assistant.js<br/>(@ag-ui/client)
+    participant S as Server + Gemini
+    C->>R: taps Pick on the 19:15 card
+    R->>R: builds the action, reads its context<br/>{show_id: RMN-1915}
+    R->>P: onAction(action)
+    P->>S: new run: user message "A2UI action: {...}"
+    S->>S: instruction: select_show means show_seat_map
+    S-->>P: TOOL_CALL_* show_seat_map
+    S-->>P: STATE_DELTA: the seat map (A2UI)
+    S-->>P: RUN_FINISHED (no reply text: skip_summarization)
+    P->>R: draw the new surface
+    R-->>C: the seat map, best seats ticked
+```
+
+Real message sent when **Pick** was tapped:
 
 ```text
 A2UI action: {"version":"1.0","action":{"name":"select_show","surfaceId":"showtimes",
@@ -158,21 +209,42 @@ Paying must be the customer's decision, not the model's. CineBook does that with
 
 ```mermaid
 sequenceDiagram
-    participant P as Page (assistant.js)
-    participant S as Server (ag-ui-adk + ADK)
+    autonumber
+    actor C as Customer
+    participant P as Page<br/>(assistant.js)
+    participant S as Server<br/>(ag-ui-adk + ADK)
     participant G as Gemini
-    P->>S: run: "Continue to pay" (tools: [confirm_payment])
+    participant Gd as guards.py
+
+    Note over P,G: Run 5 · the browser sends tools: [confirm_payment] with every run
+    P->>S: "A2UI action: continue_to_pay"
     S->>G: what next?
     G-->>S: call add_extras(snacks, offer_code)
-    S-->>P: TOOL_CALL_* add_extras, STATE_DELTA (total ₹1006)
-    G-->>S: call confirm_payment(summary, total=1006)
-    S-->>P: TOOL_CALL_START/ARGS/END confirm_payment, RUN_FINISHED
-    Note over P: The run is over. The page shows the Pay now card and waits.
-    P->>S: new run: role "tool", toolCallId, {"approved": true, "total": 1006}
-    S->>S: guards.py: approved? same total? ✔
-    S->>G: (tool result)
+    S-->>P: TOOL_CALL_* add_extras · STATE_DELTA (total ₹1006)
+    G-->>S: call confirm_payment(summary, total 1006)
+    S-->>P: TOOL_CALL_START · ARGS · END confirm_payment
+    S-->>P: RUN_FINISHED
+    Note over S: The server never runs confirm_payment.<br/>It is the browser's tool.
+
+    rect rgba(255, 191, 77, 0.18)
+        Note over C,P: The run is over: the page waits for a person
+        P->>C: Pay now card: ₹1006, breakdown, hold timer
+        C->>P: taps Pay now
+    end
+
+    Note over P,G: Run 6 · the answer is the tool's result
+    P->>S: role "tool", toolCallId · {approved: true, total: 1006}
+    S->>G: here is confirm_payment's result
     G-->>S: call book_tickets()
-    S-->>P: TOOL_CALL_* book_tickets, STATE_DELTA (ticket), RUN_FINISHED
+    S->>Gd: before_tool_callback
+    alt approved, and the same total as now
+        Gd-->>S: OK
+        S-->>P: TOOL_CALL_* book_tickets · STATE_DELTA (the e-ticket)
+    else not approved, or the total changed
+        Gd-->>S: Blocked: the tool does not run
+        S-->>P: TOOL_CALL_RESULT {"error": "Blocked: ..."}
+    end
+    S-->>P: RUN_FINISHED
 ```
 
 The same flow in the real log:

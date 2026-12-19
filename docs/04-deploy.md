@@ -3,6 +3,25 @@
 One container serves the website, the movies API and the AG-UI endpoint. Gemini runs on **Vertex AI** in
 the same project: Cloud Run's service account calls it, so there is no key to store.
 
+```mermaid
+flowchart LR
+    subgraph Build["Once, when you deploy"]
+        src["Your project folder<br/>gcloud run deploy --source ."] --> cb["Cloud Build<br/>builds the Dockerfile"]
+        cb --> ar[("Artifact Registry<br/>stores the image")]
+    end
+    subgraph Project["Your Google Cloud project"]
+        ar --> run
+        subgraph run["Cloud Run service: cinebook (one container)"]
+            site["website<br/>web/"]
+            api["/api/...<br/>booking pages"]
+            agui["/agent<br/>AG-UI"]
+            sqlite[("SQLite in /tmp<br/>reset on restart")]
+        end
+        agui -->|"as the service account<br/>(roles/aiplatform.user)"| vertex(["Gemini on Vertex AI"])
+    end
+    users(["Visitors"]) -->|"https://cinebook-....run.app"| site
+```
+
 ## Before you start
 
 - A Google Cloud project with a **full (paid) billing account**: Gemini on Vertex AI needs one, and Cloud Run

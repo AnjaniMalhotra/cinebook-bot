@@ -26,10 +26,26 @@ Prefer to learn by running code? The notebooks teach the same ideas on a tiny we
 | **AG-UI** | the live connection: one request in, a stream of events out (text, tool calls, state) | AG-UI project (CopilotKit) |
 | **A2UI** | the screens: JSON that describes cards and buttons; the app draws them with its own parts | Google |
 
+How the three fit together, in one picture: ADK does the thinking, AG-UI carries things live, A2UI describes the screen.
+
+```mermaid
+flowchart LR
+    you(["You"]) -->|"type or tap"| page["Page<br/>web/"]
+    page -->|"AG-UI<br/>RunAgentInput"| agent["ADK agent<br/>+ Gemini"]
+    agent -->|"calls"| tool["Tool<br/>Python"]
+    tool -->|"state['a2ui'] =<br/>a screen as A2UI"| events["ag-ui-adk"]
+    events -->|"AG-UI events<br/>STATE_DELTA carries the screen"| page
+    page -->|"draws it"| you
+
+    classDef adk fill:#e8f0fe,stroke:#4285f4,color:#1a1a1a
+    classDef agui fill:#e6f7ff,stroke:#1a8fd8,color:#1a1a1a
+    classDef a2ui fill:#f1ecff,stroke:#7656ee,color:#1a1a1a
+    class agent,tool adk
+    class events agui
+    class page a2ui
 ```
- You ──► Page ──(AG-UI: RunAgentInput)──► Server ──► ADK agent ──► tool ──► state["a2ui"] = a screen (A2UI)
- You ◄── Page ◄──(AG-UI: events, STATE_DELTA carries the screen)──────────────────────────┘
-```
+
+Blue: ADK (the agent). Light blue: AG-UI (the live line). Purple: where A2UI is drawn.
 
 ## Small glossary
 
