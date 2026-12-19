@@ -15,7 +15,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")  # Gemini settings (Vertex AI or a key), if any
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")  # Vertex AI settings for Gemini
 
 from ag_ui_adk import ADKAgent, add_adk_fastapi_endpoint  # noqa: E402
 from fastapi import FastAPI  # noqa: E402

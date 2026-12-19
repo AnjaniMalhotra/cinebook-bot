@@ -57,9 +57,10 @@ cd notebooks && jupyter lab              # notebooks 01–03 + weather_app/
 
 - There are no automated tests: after a change, run the manual checks in `commands.md` (section 3). Save model
   requests: check the booking pages and notebooks first, the assistant last.
-- If you change `notebooks/`, re-run them offline from that folder with
-  `GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace <name>.ipynb`
-  (they use the scripted stand-in model in `notebooks/offline_model.py`; the weather app uses `notebooks/weather_app/standin.py`).
+- If you change `notebooks/`, re-run them from that folder with
+  `jupyter nbconvert --to notebook --execute --inplace <name>.ipynb`. They call Gemini on Vertex AI for real (about 4
+  requests each for 01 and 03), so re-run only the notebook you changed. Diagrams: edit `notebooks/diagrams/*.mmd`, then
+  render the `.svg` next to it (Mermaid CLI with `htmlLabels: false`, so the SVG shows everywhere).
 - After changing the UI: check it in the browser (light and dark theme, phone width) and in the AG-UI event log.
 - Keep the docs in step: `README.md`, `commands.md`, and `docs/`: `README.md` (the index), `01-architecture.md`,
   `02-agui.md`, `03-a2ui.md`, `04-deploy.md`, `05-troubleshooting.md`, `06-course-map.md`. The numbers are the
@@ -86,8 +87,8 @@ app/server.py     FastAPI: POST /agent (AG-UI), the booking API router, static s
 web/              index.html, dom.js (shared helpers), home.js, pages.js (booking pages), bookings.js,
                   assistant.js, view.js, a2ui.js, breakdown.js, styles.css, assistant.css
 web/posters/      optional <movie id>.jpg posters · web/snacks/: optional <snack id>.jpg photos
-notebooks/        01 AG-UI and 02 A2UI basics (standalone), 03 builds the weather app; helpers.py, offline_model.py,
-                  weather_app/ (the same app as files: forecast, card, agent, standin, server, index.html)
+notebooks/        01 AG-UI and 02 A2UI basics (standalone), 03 builds the weather app; helpers.py, diagrams/,
+                  weather_app/ (the same app as files: forecast, card, agent, server, index.html)
 docs/             README (start here), 01-architecture, 02-agui, 03-a2ui (real logs + JSON), 04-deploy,
                   05-troubleshooting, 06-course-map: numbered in reading order
 presentation/     the AG-UI & A2UI slides (static HTML, GitHub Pages)

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant App as Your app (browser)
+    participant Agent as Agent server (POST /agent)
+    App->>Agent: one request: RunAgentInput (threadId, messages, state)
+    Note over Agent: the agent works...
+    Agent-->>App: RUN_STARTED
+    Agent-->>App: TEXT_MESSAGE_CONTENT "Hello "
+    Agent-->>App: TEXT_MESSAGE_CONTENT "there!"
+    Agent-->>App: RUN_FINISHED
+    Note over App: many small events, as they happen (SSE)

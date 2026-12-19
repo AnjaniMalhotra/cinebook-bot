@@ -159,9 +159,9 @@ flowchart LR
 
 01 and 02 use no app at all. 03 builds a weather app from scratch, and `notebooks/weather_app/` holds **the same
 code as Python files**, one per step (`forecast.py`, `card.py`, `agent.py`, `server.py`, plus `index.html`, the
-browser side), so students see it run as a real web app. Without Gemini set up in `.env`, an offline stand-in model
-picks the tool calls (`offline_model.py` for the notebooks, `weather_app/standin.py` for the app); ADK, ag-ui-adk,
-the tools and the event stream are real.
+browser side), so students see it run as a real web app. Every cell explains what it does and why, with diagrams
+(`notebooks/diagrams/`). The agents run on **Gemini through Vertex AI**: real LLM calls, set up in `.env` (`commands.md`,
+section 0). Notebooks 01 and 03 make about 4 model requests each; 02 makes none.
 
 ## Images
 

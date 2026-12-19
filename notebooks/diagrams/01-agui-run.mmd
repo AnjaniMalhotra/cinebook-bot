@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant App as App
+    participant ADK as ADKAgent + LlmAgent
+    participant G as Gemini (Vertex AI)
+    participant T as roll_dice
+    App->>ADK: "Roll a dice for me"
+    ADK-->>App: RUN_STARTED
+    ADK->>G: LLM call 1: message + tool list
+    G-->>ADK: call roll_dice(sides=6)
+    ADK-->>App: TOOL_CALL_START / ARGS / END
+    ADK->>T: roll_dice(6)
+    T-->>ADK: {"value": 4}, state["last_roll"] = 4
+    ADK-->>App: TOOL_CALL_RESULT, STATE_DELTA
+    ADK->>G: LLM call 2: here is the tool result
+    G-->>ADK: "You rolled a 4."
+    ADK-->>App: TEXT_MESSAGE_START / CONTENT / END
+    ADK-->>App: STATE_SNAPSHOT, RUN_FINISHED

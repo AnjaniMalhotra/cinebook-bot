@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant B as Browser
+    participant S as AG-UI server
+    participant G as Gemini (Vertex AI)
+    participant T as get_weather
+    B->>S: "What's the weather in Pune tomorrow?"
+    S->>G: LLM call
+    G-->>S: call get_weather(city="Pune")
+    S->>T: run the tool
+    Note over T: forecast() -> state["weather"]<br/>weather_card() -> state["a2ui"]
+    S-->>B: STATE_DELTA carrying the A2UI card
+    Note over B: the renderer draws the card
+    S->>G: LLM call with the tool result
+    S-->>B: TEXT_MESSAGE "Pune: sunny, 31°C."
+    B->>S: click: "A2UI action: show_week {city: Pune}"
+    S->>G: LLM call
+    G-->>S: call get_weather(city="Pune", days=5)
+    S-->>B: STATE_DELTA: the card now shows the week

@@ -1,0 +1,6 @@
+flowchart LR
+    s1["Step 1<br/>forecast()<br/>the data"] --> s2["Step 2<br/>weather_card()<br/>the A2UI screen"]
+    s2 --> s3["Step 3<br/>get_weather()<br/>the tool"]
+    s3 --> s4["Step 4<br/>LlmAgent<br/>Gemini decides"]
+    s4 --> s5["Step 5<br/>serve over AG-UI<br/>and ask"]
+    s5 --> s6["Step 6<br/>click Next 5 days<br/>an A2UI action"]

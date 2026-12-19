@@ -158,16 +158,13 @@ jupyter lab                                  # 01_agui_basics → 02_a2ui_basics
 uvicorn weather_app.server:app --port 8001   # after notebook 03: the same weather app as files, http://127.0.0.1:8001
 ```
 
-Re-run a notebook offline (no model requests), from `notebooks/`:
+The notebooks' agents run on Gemini through Vertex AI (real LLM calls), so set up `.env` and
+`gcloud auth application-default login` first (section 0). Notebooks 01 and 03 make about 4 model requests each.
+
+Re-run a notebook from the command line and save its outputs, from `notebooks/`:
 
 ```bash
-GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
-```
-
-Windows PowerShell:
-
-```powershell
-$env:GOOGLE_GENAI_USE_ENTERPRISE="FALSE"; jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
+jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
 ```
 
 ## 5 · Open the presentation

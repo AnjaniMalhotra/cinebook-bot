@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Agent
+    participant App as App (renderer)
+    participant P as Person
+    Agent->>App: createSurface, updateComponents, updateDataModel
+    App->>P: draws the card
+    P->>App: ticks "Extra shot"
+    Note over App: writes true to /extra_shot in its own copy (no agent call)
+    P->>App: clicks "Order"
+    App->>Agent: action place_order, context {drink, extra_shot: true}
+    Agent->>App: small updates (only what changed)

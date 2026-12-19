@@ -1,5 +1,4 @@
 """Plumbing for the notebooks, so each cell can focus on one idea. Not part of any app.
-(The model, Gemini or an offline stand-in, is in offline_model.py.)
 
     serve(agent)               put an ADK agent behind an AG-UI endpoint, inside the notebook
     run(client, text)          one AG-UI run: send a RunAgentInput, return the streamed events
