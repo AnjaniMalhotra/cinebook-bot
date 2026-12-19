@@ -193,7 +193,7 @@ git switch main                    # the same as agui-assistant
 
 ## 7 · Deploy to Cloud Run (optional)
 
-Follow [docs/deploy.md](docs/deploy.md): it lets Cloud Run use Gemini on Vertex AI (no key to store), then runs `gcloud run deploy`.
+Follow [docs/04-deploy.md](docs/04-deploy.md): it lets Cloud Run use Gemini on Vertex AI (no key to store), then runs `gcloud run deploy`.
 Cloud Run builds the `Dockerfile` for you: you don't need Docker installed.
 
 ## 8 · Share the project as a zip

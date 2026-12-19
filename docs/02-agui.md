@@ -118,7 +118,7 @@ Two keys, two jobs:
 | Key | Written by | Drawn by |
 |---|---|---|
 | `booking` | every tool (`tools.py`, `checkout.py`) | the steps and facts panel (`view.js`, `renderBooking`) |
-| `a2ui` | the tools, through `ui.py`, `seatmap.py`, `checkout.py` | the chat card (`a2ui.js`); see [a2ui.md](a2ui.md) |
+| `a2ui` | the tools, through `ui.py`, `seatmap.py`, `checkout.py` | the chat card (`a2ui.js`); see [03-a2ui.md](03-a2ui.md) |
 
 > **Good to know:** the page sends its copy of the state back with every run (`"state"` in RunAgentInput). The
 > official client keeps that copy right by applying every `STATE_DELTA`. A hand-written client that skips deltas

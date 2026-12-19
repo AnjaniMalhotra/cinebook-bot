@@ -150,7 +150,7 @@ export function showError(message = "") {
   $("error").textContent = quota
     ? "Gemini's request limit is reached for this model. Try again in a minute, or set another GEMINI_MODEL in .env."
     : billing
-      ? "Vertex AI needs a full (paid) billing account on this Google Cloud project. See docs/troubleshooting.md."
+      ? "Vertex AI needs a full (paid) billing account on this Google Cloud project. See docs/05-troubleshooting.md."
       : `Something went wrong: ${message.slice(0, 200)}`;
   $("error").hidden = false;
   scrollThread();

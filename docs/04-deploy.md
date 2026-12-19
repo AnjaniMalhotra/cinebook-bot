@@ -63,7 +63,7 @@ Open the URL and book a ticket. Logs: `gcloud run services logs read cinebook --
 
 - **Seats, bookings and chats reset** whenever Cloud Run starts a new instance: chats are in memory, and the
   SQLite file lives in the instance's `/tmp` (set by `CINEBOOK_DB` in the `Dockerfile`). That's fine for a demo.
-  A real deployment needs a managed database such as Cloud SQL or Firestore (see `docs/architecture.md`).
+  A real deployment needs a managed database such as Cloud SQL or Firestore (see `docs/01-architecture.md`).
 - **Cost:** with `--max-instances 1` and the default scale-to-zero, an idle demo costs nothing.
 - **Using a Gemini API key instead:** store it in Secret Manager (`gcloud secrets create gemini-api-key --data-file=-`),
   give the service account `roles/secretmanager.secretAccessor` on it, and deploy with

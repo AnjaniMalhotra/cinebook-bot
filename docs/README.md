@@ -1,17 +1,18 @@
 # CineBook docs: start here
 
-Read them in this order. Each one is short and uses CineBook's own code and real logs.
+The files are numbered in reading order. Each one is short and uses CineBook's own code and real logs.
+
+**Before you start** (in the project folder): [../README.md](../README.md) says what CineBook is and how to run it;
+[../commands.md](../commands.md) has every command, from a brand-new Google Cloud project to deleting it.
 
 | # | Read | You'll learn |
 |---|---|---|
-| 1 | [../README.md](../README.md) | what CineBook is, how to run it, the two ways to book |
-| 2 | [architecture.md](architecture.md) | every piece of the project and one booking, step by step |
-| 3 | [agui.md](agui.md) | **AG-UI**: runs, events (a real log), shared state, clicks, the payment pause |
-| 4 | [a2ui.md](a2ui.md) | **A2UI**: surfaces, components, data binding, one-part updates, actions, safety |
-| 5 | [../commands.md](../commands.md) | every command: a new Google Cloud project, setup, run, check, deploy, delete |
-| 6 | [deploy.md](deploy.md) | putting it online on Cloud Run |
-| 7 | [troubleshooting.md](troubleshooting.md) | what an error means and how to fix it |
-| – | [course-map.md](course-map.md) | for teachers: which lecture uses which file |
+| 01 | [01-architecture.md](01-architecture.md) | every piece of the project, and one booking step by step |
+| 02 | [02-agui.md](02-agui.md) | **AG-UI**: runs, events (a real log), shared state, clicks, the payment pause |
+| 03 | [03-a2ui.md](03-a2ui.md) | **A2UI**: surfaces, components, data binding, one-part updates, actions, safety |
+| 04 | [04-deploy.md](04-deploy.md) | putting it online on Cloud Run |
+| 05 | [05-troubleshooting.md](05-troubleshooting.md) | what an error means and how to fix it |
+| 06 | [06-course-map.md](06-course-map.md) | for teachers: which lecture uses which file, and exercises |
 
 Prefer to learn by running code? The notebooks teach the same ideas on a tiny weather agent first:
 `notebooks/01_agui_basics.ipynb` → `02_a2ui_basics.ipynb` → `03_weather_app.ipynb`. The slides are in
