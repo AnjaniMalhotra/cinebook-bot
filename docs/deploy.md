@@ -6,7 +6,8 @@ the same project: Cloud Run's service account calls it, so there is no key to st
 ## Before you start
 
 - A Google Cloud project with a **full (paid) billing account**: Gemini on Vertex AI needs one, and Cloud Run
-  needs billing on (Cloud Run itself has a free tier)
+  needs billing on (Cloud Run itself has a free tier). No project yet? [commands.md](../commands.md), section 0,
+  creates one, links billing and turns on every API this page needs
 - The `gcloud` CLI: https://cloud.google.com/sdk/docs/install
 
 ## 1 · Sign in and pick a project
@@ -67,4 +68,5 @@ Open the URL and book a ticket. Logs: `gcloud run services logs read cinebook --
 - **Using a Gemini API key instead:** store it in Secret Manager (`gcloud secrets create gemini-api-key --data-file=-`),
   give the service account `roles/secretmanager.secretAccessor` on it, and deploy with
   `--set-secrets GOOGLE_API_KEY=gemini-api-key:latest --set-env-vars GOOGLE_GENAI_USE_ENTERPRISE=FALSE`.
-- **Remove it:** `gcloud run services delete cinebook --region asia-south1`
+- **Remove it:** `gcloud run services delete cinebook --region asia-south1`. To remove the built images too, or
+  delete the whole project when the course is over, see [commands.md](../commands.md), section 9.

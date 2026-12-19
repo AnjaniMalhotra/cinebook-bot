@@ -61,7 +61,9 @@ cd notebooks && jupyter lab              # notebooks 01–03 + weather_app/
   `GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace <name>.ipynb`
   (they use the scripted stand-in model in `notebooks/weather_app/standin.py`).
 - After changing the UI: check it in the browser (light and dark theme, phone width) and in the AG-UI event log.
-- Keep the docs in step: `README.md`, `commands.md`, `docs/architecture.md`, `docs/course-map.md`, `docs/deploy.md`.
+- Keep the docs in step: `README.md`, `commands.md`, `docs/README.md`, `docs/architecture.md`, `docs/agui.md`,
+  `docs/a2ui.md`, `docs/course-map.md`, `docs/deploy.md`. The logs and JSON in `agui.md`/`a2ui.md` are real: if a
+  tool's output or the event stream changes, record them again rather than editing by hand.
 
 ## Map of the code
 
@@ -84,7 +86,7 @@ web/              index.html, dom.js (shared helpers), home.js, pages.js (bookin
                   assistant.js, view.js, a2ui.js, breakdown.js, styles.css, assistant.css
 web/posters/      optional <movie id>.jpg posters · web/snacks/: optional <snack id>.jpg photos
 notebooks/        3 teaching notebooks (weather example), helpers.py, weather_app/ (agent, server, index.html)
-docs/             architecture, course map, deploy (Cloud Run), troubleshooting
+docs/             README (start here), architecture, agui, a2ui (real logs + JSON), course map, deploy, troubleshooting
 presentation/     the AG-UI & A2UI slides (static HTML, GitHub Pages)
 assignment/       students' hands-on: ClaimDesk expense-claim assistant (problem statement, data; no solution)
 commands.md       every command to run, test and deploy

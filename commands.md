@@ -2,6 +2,52 @@
 
 Every command runs from the project folder (`cinebook-bot/`) unless it says otherwise.
 
+| § | For |
+|---|---|
+| [0](#0--a-brand-new-google-cloud-project-from-zero) | a brand-new Google Cloud project: create it, link billing, turn on the APIs |
+| [1](#1--set-up-once) | Python, the packages and Gemini (Vertex AI or an API key) |
+| [2](#2--run-cinebook-booking-pages--assistant) – [3](#3--check-it-by-hand) | run it, then check it by hand |
+| [4](#4--notebooks-and-the-weather-app) – [8](#8--share-the-project-as-a-zip) | notebooks, slides, branches, Cloud Run, a zip copy |
+| [9](#9--clean-up-and-delete-the-project) | clean up: stop billing, delete the service or the whole project |
+
+## 0 · A brand-new Google Cloud project, from zero
+
+Skip this if you already have a project with billing. Otherwise, install the `gcloud` CLI
+(https://cloud.google.com/sdk/docs/install), then:
+
+```bash
+gcloud auth login                                      # opens the browser: sign in with your Google account
+
+# 1. Create the project. The id must be unique across Google Cloud: 6–30 lowercase letters, digits, hyphens.
+gcloud projects create cinebook-course-12345 --name="CineBook course"
+gcloud config set project cinebook-course-12345        # make it the default for every command below
+
+# 2. Link a billing account (Vertex AI needs a full, paid one: see the note in section 1)
+gcloud billing accounts list                           # copy the ACCOUNT_ID, e.g. 0X0X0X-0X0X0X-0X0X0X
+gcloud billing projects link cinebook-course-12345 --billing-account=0X0X0X-0X0X0X-0X0X0X
+
+# 3. Turn on the APIs
+gcloud services enable aiplatform.googleapis.com       # Vertex AI: Gemini for the assistant (needed to run locally)
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+                                                       # Cloud Run, Cloud Build, Artifact Registry: only to deploy (section 7)
+
+# 4. Let the app on your computer call Gemini as you ("Application Default Credentials")
+gcloud auth application-default login                  # opens the browser again: allow it
+gcloud auth application-default set-quota-project cinebook-course-12345
+```
+
+Check where you are at any time:
+
+```bash
+gcloud auth list                                       # which Google account is active (marked *)
+gcloud config list                                     # the default project and region
+gcloud services list --enabled                         # which APIs are on
+gcloud billing projects describe cinebook-course-12345 # billingEnabled: true?
+```
+
+Then put the project id in `.env` (section 1, option A). Working on several projects? `gcloud config set project
+OTHER_ID` switches the default, and `gcloud config set account you@example.com` switches the signed-in account.
+
 ## 1 · Set up (once)
 
 ```bash
@@ -30,6 +76,8 @@ but the assistant answers with an error.
 You need a Google Cloud project with a **full (paid) billing account** and the `gcloud` CLI
 (https://cloud.google.com/sdk/docs/install). A free-trial account gets `403 ... eligible paid billing account`:
 in the Cloud Console, **Billing → Activate full account** (any trial credit is still used first).
+
+For a brand-new project, section 0 already did these. For a project you already have:
 
 ```bash
 gcloud auth login                                  # sign in with the Google account that owns the project
@@ -92,7 +140,7 @@ sqlite3 cinebook.db "SELECT * FROM bookings"   # look inside (optional: needs th
 6. Restart the server (save any `.py` file, or `Ctrl+C` and start again): those seats are still sold.
 7. **My bookings → Cancel**: open the show again and the seats are free.
 
-**Assistant** (one full booking uses about 7 Gemini requests). Run `python -m app.db reset` first, so D5 is free again:
+**Assistant** (one full booking uses about 9 Gemini requests, one per tool call or reply). Run `python -m app.db reset` first, so D5 is free again:
 
 1. Ask *"2 tickets for Ramayana tonight after 7 pm"*: showtime cards appear. Tap **Pick**.
 2. D4 and D5 are ticked. Tap **Hold seats**: D5 "just sold" greys out and D3 + D4 get ticked. Hold again.
@@ -114,6 +162,12 @@ Re-run a notebook offline (no model requests), from `notebooks/`:
 
 ```bash
 GOOGLE_GENAI_USE_ENTERPRISE=FALSE GOOGLE_API_KEY="" jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
+```
+
+Windows PowerShell:
+
+```powershell
+$env:GOOGLE_GENAI_USE_ENTERPRISE="FALSE"; jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
 ```
 
 ## 5 · Open the presentation
@@ -150,3 +204,30 @@ git archive --format=zip --prefix=cinebook-bot/ -o cinebook-bot.zip main
 
 `git archive` packs only the files in git, so `.venv/`, `.env`, `cinebook.db` and other local files stay out.
 `*.zip` is git-ignored, so the zip is never pushed. Teammates unzip it and follow section 1.
+
+## 9 · Clean up and delete the project
+
+**Stop paying for the online copy, keep the project** (if you deployed in section 7):
+
+```bash
+gcloud run services delete cinebook --region asia-south1                        # the Cloud Run service
+gcloud artifacts repositories delete cloud-run-source-deploy --location asia-south1   # the images it built
+```
+
+**Delete the whole project** when the course is over. This stops all billing for it and removes everything inside
+(the service, the images, the enabled APIs):
+
+```bash
+gcloud projects delete cinebook-course-12345     # asks you to confirm
+gcloud projects undelete cinebook-course-12345   # changed your mind? Works for 30 days
+```
+
+**Tidy your computer:**
+
+```bash
+gcloud auth application-default revoke           # remove the app's sign-in (ADC)
+gcloud config unset project                      # forget the default project
+python -m app.db reset                           # empty cinebook.db (or just delete the file)
+```
+
+Delete the `.venv/` folder to remove the installed packages; `.env` holds only settings, no secret, when you use Vertex AI.

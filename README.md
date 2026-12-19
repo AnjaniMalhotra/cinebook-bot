@@ -84,7 +84,7 @@ You can also ask by genre: *"a comedy tonight after 7"* shows comedy shows from 
 - **Under the hood · AG-UI events** (bottom of the chat) shows every event as it arrives, colour-coded by type.
 - The chat is open when the site loads on a computer: **–** minimises it, **↺** clears it. ☾/☀ switches the theme.
 
-> **Requests:** a full booking uses about 7 model requests. On Vertex AI they're billed to your project; with a
+> **Requests:** a full booking uses about 9 model requests (one per tool call or reply; see [docs/agui.md](docs/agui.md)). On Vertex AI they're billed to your project; with a
 > free API key, the free tier limits requests per model per day.
 > If the limit is reached, the page says so; wait for the reset or set another `GEMINI_MODEL` in `.env`.
 
@@ -174,8 +174,17 @@ To put CineBook online with Google Cloud Run, follow [docs/deploy.md](docs/deplo
 
 ## Learn more
 
-[Architecture](docs/architecture.md) · [Course map](docs/course-map.md) · [Deploy](docs/deploy.md) ·
-[Troubleshooting](docs/troubleshooting.md) · [Presentation (live)](https://anjanimalhotra.github.io/cinebook-bot/presentation/)
+**Start with [docs/README.md](docs/README.md)**: the reading order, and a one-page glossary.
+
+| Doc | What it explains |
+|---|---|
+| [AG-UI in CineBook](docs/agui.md) | runs and events, with a **real event log** of one booking; shared state; clicks; the payment pause |
+| [A2UI in CineBook](docs/a2ui.md) | surfaces, components and data, with the **real JSON** the tools send; binding; one-part updates; safety |
+| [Architecture](docs/architecture.md) | every piece of the project, and one booking step by step |
+| [Commands](commands.md) | a new Google Cloud project from zero, setup, run, checks, deploy, clean up |
+| [Deploy](docs/deploy.md) · [Troubleshooting](docs/troubleshooting.md) · [Course map](docs/course-map.md) | Cloud Run · errors and fixes · lectures ↔ files |
+
+[Presentation (live)](https://anjanimalhotra.github.io/cinebook-bot/presentation/)
 
 Official docs: [ADK](https://adk.dev) · [AG-UI](https://docs.ag-ui.com) · [AG-UI in ADK](https://adk.dev/integrations/ag-ui/) ·
 [A2UI](https://a2ui.org) · [A2UI in ADK](https://adk.dev/integrations/a2ui/)

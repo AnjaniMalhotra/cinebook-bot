@@ -1,5 +1,8 @@
 # Architecture
 
+The map of the whole project. For the two protocols in depth, with real logs and JSON, read
+[agui.md](agui.md) (the live connection) and [a2ui.md](a2ui.md) (the screens).
+
 ## The pieces
 
 ```
