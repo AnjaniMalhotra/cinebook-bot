@@ -124,13 +124,16 @@ export function showConfirm({ summary, total }) {
 
 export const hideConfirm = () => { $("confirm").hidden = true; };
 
-// Friendlier labels for tool activity (assistant.js sends e.g. "find showtimes…").
+// What the customer sees while a tool runs (assistant.js passes the tool's name).
 const ACTIVITY = {
-  "find showtimes…": "🔎 Finding showtimes…", "show seat map…": "💺 Opening the seat map…",
-  "hold seats…": "🔒 Holding your seats…", "add extras…": "🧾 Working out your total…",
-  "book tickets…": "🎟 Issuing your e-ticket…",
+  find_showtimes: "🔎 Finding showtimes…", show_seat_map: "💺 Opening the seat map…",
+  hold_seats: "🔒 Holding your seats…", add_extras: "🧾 Working out your total…",
+  book_tickets: "🎟 Issuing your e-ticket…",
 };
-export const showActivity = (text) => { $("activity").append(el("li", ACTIVITY[text] ?? text)); scrollThread(); };
+export function showActivity(toolName) {
+  $("activity").append(el("li", ACTIVITY[toolName] ?? `${toolName.replaceAll("_", " ")}…`));
+  scrollThread();
+}
 export const clearActivity = () => $("activity").replaceChildren();
 
 /** One colour-coded line per AG-UI event, so students can watch the protocol. */

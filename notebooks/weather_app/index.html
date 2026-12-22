@@ -54,75 +54,122 @@
 </main>
 
 <script type="module">
+// Step 6 · The browser side, in three parts:
+//   1. AG-UI: send a message, then react to the events that stream back
+//   2. the chat and the event log
+//   3. A2UI: draw the card that arrives in shared state, and send its button clicks back
+
 import { HttpAgent } from "@ag-ui/client";
 
 const $ = (id) => document.getElementById(id);
-const agent = new HttpAgent({ url: "/agent", threadId: crypto.randomUUID() }); // one chat = one thread
 
-// ---------- 1. AG-UI: react to the event stream ----------
+// ---------- 1. AG-UI ----------
+
+// The official AG-UI client. One chat = one thread, so the agent remembers the conversation.
+const agent = new HttpAgent({ url: "/agent", threadId: crypto.randomUUID() });
+
+// What to do with each kind of event (the client calls these as events arrive).
 const subscriber = {
-  onEvent: ({ event }) => logEvent(event),
+  onEvent: ({ event }) => logEvent(event),                       // every event: the log on the right
   onToolCallStartEvent: ({ event }) => { $("status").textContent = `🔧 ${event.toolCallName}…`; },
-  onMessagesChanged: ({ messages }) => drawMessages(messages),
-  onStateChanged: ({ state }) => drawCard(state.a2ui),   // the A2UI card arrives in shared state
+  onMessagesChanged: ({ messages }) => drawMessages(messages),   // the reply, as it is written
+  onStateChanged: ({ state }) => drawCard(state.a2ui),           // the A2UI card arrives in shared state
   onRunFinishedEvent: () => { $("status").textContent = ""; },
   onRunErrorEvent: ({ event }) => { $("status").textContent = "Error: " + event.message; },
 };
 
 async function send(text) {
   agent.addMessage({ id: crypto.randomUUID(), role: "user", content: text });
-  await agent.runAgent({}, subscriber);          // POST /agent, then read the SSE stream
+  await agent.runAgent({}, subscriber); // POST a RunAgentInput to /agent, then read the SSE stream
 }
 
-$("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value.trim(); if (t) { $("input").value = ""; send(t); } };
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = $("input").value.trim();
+  if (!text) return;
+  $("input").value = "";
+  send(text);
+});
+
+// ---------- 2. Chat and event log ----------
 
 function drawMessages(messages) {
-  $("chat").replaceChildren(...messages
+  const bubbles = messages
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content)
     .map((m) => {
-      const d = document.createElement("div");
-      d.className = `msg ${m.role}`;
-      d.textContent = m.content.startsWith("A2UI action:") ? "▶ " + JSON.parse(m.content.slice(12)).action.name : m.content;
-      return d;
-    }), $("surface") ?? document.createComment("no card yet"));
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${m.role}`;
+      const isClick = m.content.startsWith("A2UI action:"); // a button click, sent as a message (part 3)
+      bubble.textContent = isClick ? "▶ " + JSON.parse(m.content.slice("A2UI action:".length)).action.name : m.content;
+      return bubble;
+    });
+  $("chat").replaceChildren(...bubbles, $("surface") ?? document.createComment("no card yet")); // the card stays last
 }
 
 function logEvent(event) {
+  const { type, threadId, runId, ...rest } = event; // the ids are the same on every line: leave them out
+  const name = document.createElement("b");
+  name.textContent = type;
   const line = document.createElement("div");
-  line.className = event.type.startsWith("STATE") ? "s" : "";
-  const { type, threadId, runId, ...rest } = event;
-  line.innerHTML = `<b>${type}</b> `;
-  line.append(JSON.stringify(rest).slice(0, 120));
-  $("log").append(line); $("log").scrollTop = $("log").scrollHeight;
+  line.className = type.startsWith("STATE") ? "s" : "";
+  line.append(name, " " + JSON.stringify(rest).slice(0, 120));
+  $("log").append(line);
+  $("log").scrollTop = $("log").scrollHeight;
 }
 
-// ---------- 2. A2UI: a tiny renderer for the basic catalog ----------
-const CATALOG = new Set(["Card", "Column", "Row", "Text", "Button"]);
+// ---------- 3. A2UI: a tiny renderer for the basic catalog ----------
+
+const CATALOG = new Set(["Card", "Column", "Row", "Text", "Button"]); // the only parts this page draws
 
 function drawCard(messages) {
   if (!messages) return;
-  const components = {}; let data = {};
-  for (const m of messages) {                                   // apply the messages in order
-    m.updateComponents?.components.forEach((c) => { components[c.id] = c; });
-    if (m.updateDataModel) data = m.updateDataModel.value;
+
+  // a. Apply the messages in order: components by id, then the data model.
+  const components = {};
+  let data = {};
+  for (const message of messages) {
+    message.updateComponents?.components.forEach((c) => { components[c.id] = c; });
+    if (message.updateDataModel) data = message.updateDataModel.value;
   }
-  const read = (v) => (v && v["@path"] ? v["@path"].split("/").filter(Boolean).reduce((o, k) => o?.[k], data) : v);
+
+  // b. {"@path": "/temp"} -> the value at /temp in the data model; anything else is used as it is.
+  const read = (value) => value?.["@path"]
+    ? value["@path"].split("/").filter(Boolean).reduce((node, key) => node?.[key], data)
+    : value;
+
+  // c. Draw one component, then its children, starting from "root".
   const draw = (id) => {
     const c = components[id];
-    if (!CATALOG.has(c.component)) return Object.assign(document.createElement("p"), { className: "refused", textContent: `Refused "${c.component}"` });
-    const el = document.createElement(c.component === "Button" ? "button" : c.component === "Text" ? "p" : "div");
-    el.className = `${c.component} ${c.variant ?? ""}`; el.id = id;
-    if (c.component === "Text") el.textContent = read(c.text);
-    (c.children ?? (c.child ? [c.child] : [])).forEach((child) => el.append(draw(child)));
-    if (c.action) el.onclick = () => {                         // a click goes back to the agent
-      const context = Object.fromEntries(Object.entries(c.action.event.context).map(([k, v]) => [k, read(v)]));
-      send("A2UI action: " + JSON.stringify({ version: "1.0", action: { name: c.action.event.name, surfaceId: "weather", sourceComponentId: id, context } }));
-    };
-    return el;
+    if (!CATALOG.has(c.component)) { // not in the catalog: refused, never run
+      const refused = document.createElement("p");
+      refused.className = "refused";
+      refused.textContent = `Refused "${c.component}"`;
+      return refused;
+    }
+    const tag = { Button: "button", Text: "p" }[c.component] ?? "div";
+    const node = document.createElement(tag);
+    node.className = `${c.component} ${c.variant ?? ""}`; // the page's CSS decides the look
+    node.id = id;
+    if (c.component === "Text") node.textContent = read(c.text);
+    const children = c.children ?? (c.child ? [c.child] : []);
+    children.forEach((child) => node.append(draw(child)));
+    if (c.action) node.addEventListener("click", () => sendAction(id, c.action.event, read));
+    return node;
   };
-  const surface = Object.assign(document.createElement("div"), { id: "surface", className: "surface" });
+
+  const surface = document.createElement("div");
+  surface.id = "surface";
+  surface.className = "surface";
   surface.append(draw("root"));
-  $("surface")?.remove(); $("chat").append(surface);
+  $("surface")?.remove(); // replace the old card
+  $("chat").append(surface);
+}
+
+// d. A click goes back to the agent: the action's name, and its context read from the data model.
+function sendAction(componentId, event, read) {
+  const context = Object.fromEntries(Object.entries(event.context).map(([key, value]) => [key, read(value)]));
+  const action = { version: "1.0", action: { name: event.name, surfaceId: "weather", sourceComponentId: componentId, context } };
+  send("A2UI action: " + JSON.stringify(action));
 }
 </script>
 </body>

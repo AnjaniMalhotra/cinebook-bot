@@ -19,6 +19,18 @@
 | Payment card never appears | The browser must send `confirm_payment` with each run (`web/assistant.js`), and the agent needs `AGUIToolset` (`app/agent.py`) |
 | `ModuleNotFoundError: app` | Run commands from the project folder, with the virtual environment active |
 
+## Notebooks and the weather app
+
+| What you see | Likely cause and fix |
+|---|---|
+| `AssertionError: Set up Vertex AI in .env first` | The notebooks call Gemini on Vertex AI. Set `GOOGLE_GENAI_USE_ENTERPRISE=TRUE` and `GOOGLE_CLOUD_PROJECT` in the project's `.env` (`commands.md`, section 0), then restart the kernel |
+| `DefaultCredentialsError` in a notebook | Your Google login for code has expired: `gcloud auth application-default login`, then restart the kernel |
+| `ModuleNotFoundError: helpers` or `weather_app` | Start Jupyter from the `notebooks` folder (`cd notebooks && jupyter lab`): the notebooks import files that sit next to them |
+| The diagrams show as broken images | Same cause: open the notebook from the `notebooks` folder, so `diagrams/…svg` is found |
+| Your replies differ from the saved outputs | Normal: Gemini words things a little differently each run. The event types and tool calls should match |
+| `address already in use` (port 8000 or 8001) | The server is already running in another terminal. Stop it (Ctrl+C there), or use another port: `--port 8002` |
+| The weather page says "Error: …" | Read the message; the rows above apply (login, quota, billing). The page's event log on the right shows where it stopped |
+
 ## Seeing what happens
 
 - **In the page:** open *Under the hood · AG-UI events* at the bottom of the chat.

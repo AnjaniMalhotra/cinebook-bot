@@ -20,21 +20,23 @@ CONFIRM_TOOL = "confirm_payment"  # declared by the browser, see web/assistant.j
 PROTECTED_TOOLS = {"book_tickets"}
 
 
+def _as_dict(result: Any) -> dict:
+    """The browser's answer as a dict. It usually arrives as {"result": "<a JSON string>"}."""
+    if isinstance(result.get("result"), str):
+        try:
+            result = json.loads(result["result"])
+        except json.JSONDecodeError:
+            return {}
+    return result if isinstance(result, dict) else {}
+
+
 def _latest_answer(tool_context: ToolContext) -> Optional[dict]:
-    """The most recent answer the browser gave to confirm_payment, if any."""
-    for event in reversed(tool_context.session.events):
-        parts = event.content.parts if event.content and event.content.parts else []
-        for part in parts:
+    """The most recent answer the browser gave to confirm_payment, or None if it was never asked."""
+    for event in reversed(tool_context.session.events):  # newest first
+        for part in (event.content.parts or []) if event.content else []:
             response = part.function_response
-            if response is None or response.name != CONFIRM_TOOL:
-                continue
-            result: Any = response.response or {}
-            if isinstance(result.get("result"), str):  # the browser sent a JSON string
-                try:
-                    result = json.loads(result["result"])
-                except json.JSONDecodeError:
-                    return {}
-            return result if isinstance(result, dict) else {}
+            if response and response.name == CONFIRM_TOOL:
+                return _as_dict(response.response or {})
     return None
 
 

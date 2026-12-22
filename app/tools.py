@@ -74,8 +74,9 @@ def show_seat_map(show_id: str, tool_context: ToolContext) -> dict:
     if show is None:
         return {"error": f"Unknown show '{show_id}'."}
     booking = _booking(tool_context)
-    booking.update(movie=cinema.get_movie(show.movie_id).title, show_id=show.id, date=cinema.day_label(show.day),
-                   iso_date=cinema.show_date(show.day).isoformat(), time=show.time, place=f"{show.cinema} · {show.screen}", price=show.price, stage="Choose seats")
+    booking.update(movie=cinema.get_movie(show.movie_id).title, show_id=show.id, price=show.price,
+                   date=cinema.day_label(show.day), iso_date=cinema.show_date(show.day).isoformat(),
+                   time=show.time, place=f"{show.cinema} · {show.screen}", stage="Choose seats")
     tool_context.state["booking"] = booking
     tool_context.state["a2ui"] = seat_map_surface(show, taken_seats(show.id), booking.get("party_size", 2))
     _screen_shows_it(tool_context)

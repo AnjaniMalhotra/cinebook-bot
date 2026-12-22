@@ -52,11 +52,18 @@ Blue: ADK (the agent). Light blue: AG-UI (the live line). Purple: where A2UI is 
 | Term | Meaning |
 |---|---|
 | Run | one turn of the agent (a message or a click starts one) |
+| Thread | the whole conversation: the same `threadId` on every run, so the agent remembers |
 | Event | a small JSON object the server streams: `TOOL_CALL_START`, `STATE_DELTA`… |
+| SSE | Server-Sent Events: how the events travel, one `data:` line each on one open HTTP response |
+| `ADKAgent` | the translator from `ag-ui-adk`: AG-UI request in, the ADK agent runs, AG-UI events out |
 | Shared state | JSON both sides see; CineBook uses `booking` and `a2ui` |
 | Frontend tool | a tool the browser declares and runs: `confirm_payment` |
 | Surface | one A2UI screen area: `showtimes`, `seats`, `extras`, `ticket` |
-| Data binding | `{"@path": "/heading"}`: show the value at `/heading` |
+| Component | one part of an A2UI screen (Text, Button, CheckBox…), with an `id`; sent as a flat list |
+| Catalog | the list of components the app agrees to draw; anything else is refused |
+| Data model | the values a screen shows, kept apart from its components |
+| Data binding | `{"@path": "/heading"}`: show the value at `/heading` in the data model |
+| Two-way binding | ticking a CheckBox writes to the browser's copy of the data model; nothing is sent until a button is clicked |
 | Action | what an A2UI Button sends back when clicked |
 | Guard | Python that blocks a tool: `guards.py` stops `book_tickets` until payment is approved |
 | Vertex AI | Google Cloud's way to run Gemini; billed to your project, no API key needed |

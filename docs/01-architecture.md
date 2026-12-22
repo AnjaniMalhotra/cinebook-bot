@@ -118,6 +118,29 @@ stateDiagram-v2
 | 12 | You press **Pay now**; the answer is that tool call's result. | AG-UI | `answerConfirm()` |
 | 13 | The guard checks the approval and the total; `book_tickets` issues the A2UI ticket. | ADK + A2UI | `guards.py`, `checkout.py` |
 
+## Reading the code, in order
+
+New to the project? Read the files in this order. Each one is short (under 120 lines) and builds on the ones before.
+You don't need to read the booking pages (`web/pages.js`, `app/booking_api.py`) to learn AG-UI and A2UI.
+
+| # | File | Read it for | Look for |
+|---|---|---|---|
+| 1 | `app/cinema.py` | the business: movies and shows | plain Python, no AI |
+| 2 | `app/extras.py` | the money: `bill()` | why prices come from code, never from the model |
+| 3 | `app/ui.py` | A2UI: the showtimes screen | `surface()`: the three messages, validated |
+| 4 | `app/seatmap.py` | A2UI: the seat map | CheckBoxes bound to `/selection/<seat>`; `seat_sold_update()` replaces one part by id |
+| 5 | `app/tools.py` | the agent's tools | each tool writes `tool_context.state["a2ui"]` and `["booking"]` |
+| 6 | `app/checkout.py` | the last tools: snacks, booking, e-ticket | `skip_summarization` saves a model request |
+| 7 | `app/guards.py` | human in the loop, enforced in code | `book_tickets` is blocked until `confirm_payment` is approved |
+| 8 | `app/agent.py` | the ADK agent | the instruction, the tools, `AGUIToolset`, the guard |
+| 9 | `app/server.py` | AG-UI on the server | `ADKAgent` + `add_adk_fastapi_endpoint`: that's all it takes |
+| 10 | `web/assistant.js` | AG-UI in the browser | `HttpAgent`, the subscriber, the `confirm_payment` tool |
+| 11 | `web/a2ui.js` | A2UI in the browser | the renderer: the catalog check, two-way binding, actions |
+| 12 | `web/view.js` | what the person sees | the chat, the booking panel, the event log |
+
+Tip: the weather app in `notebooks/weather_app/` is the same shape in five small files. Read it first if this feels
+like a lot.
+
 ## Design decisions
 
 **Tools build the A2UI; the model doesn't write it.** The model chooses the movie, show and seats. `ui.py` and

@@ -35,7 +35,7 @@ const subscriber = {
   onMessagesChanged: ({ messages }) => view.renderMessages(messages),
   onStateChanged: ({ state }) => view.renderState(state, onA2UIAction),
   onToolCallStartEvent: ({ event }) => {
-    if (event.toolCallName !== "confirm_payment") view.showActivity(event.toolCallName.replaceAll("_", " ") + "…");
+    if (event.toolCallName !== "confirm_payment") view.showActivity(event.toolCallName); // e.g. "🔎 Finding showtimes…"
   },
   onToolCallEndEvent: ({ event, toolCallName, toolCallArgs }) => {
     if (toolCallName === "confirm_payment") pendingConfirm = { toolCallId: event.toolCallId, ...toolCallArgs };
