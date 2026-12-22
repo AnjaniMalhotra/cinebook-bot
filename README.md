@@ -24,8 +24,8 @@ Each branch is built on top of the one before it, so they always stay in step.
 |---|---|---|
 | `notebooks` |  | the AG-UI and A2UI basics notebooks and the weather-app mini project |
 | `legacy` | `notebooks` | CineBook, a movie-ticket website with no AI: the "before" picture |
-| **`agui-assistant`** | `legacy` | CineBook's AI booking assistant (Google ADK + AG-UI + A2UI) and its docs (**this branch**) |
-| `main` | `agui-assistant` | the presentation and the hands-on assignment: everything |
+| `agui-assistant` | `legacy` | CineBook's AI booking assistant (Google ADK + AG-UI + A2UI) and its docs |
+| **`main`** | `agui-assistant` | the presentation and the hands-on assignment: everything (**this branch**) |
 
 ---
 
@@ -43,7 +43,7 @@ cp .env.example .env          # then set up Gemini: Vertex AI project or API key
 uvicorn app.server:app --reload
 ```
 
-Open **http://127.0.0.1:8000**. Every other command (manual checks, notebooks, weather app, Cloud Run)
+Open **http://127.0.0.1:8000**. Every other command (manual checks, notebooks, weather app, presentation, Cloud Run)
 is in **[commands.md](commands.md)**.
 
 ## Data
@@ -127,6 +127,8 @@ cinebook-bot/
 │   └── snacks/            optional snack combo photos (see snacks/README.md)
 ├── notebooks/             AG-UI basics, A2UI basics, then a small weather app built from scratch
 ├── docs/                  architecture, course map, deployment, troubleshooting
+├── presentation/          the AG-UI & A2UI slides (static; GitHub Pages ready)
+├── assignment/            hands-on for students: ClaimDesk, an expense-claim assistant (problem statement + data)
 ├── commands.md            every command to set up, run, test and deploy
 ├── Dockerfile             what Cloud Run builds when you deploy (no local Docker needed)
 └── requirements.txt       every Python package, pinned
@@ -136,7 +138,7 @@ Every Python file is under 120 lines.
 
 ## Assignment
 
-The `main` branch has the hands-on after this module, in `assignment/`: students build **ClaimDesk**, a small AG-UI + A2UI
+[assignment/](assignment/) is the hands-on after this module: students build **ClaimDesk**, a small AG-UI + A2UI
 assistant where employees submit expense claims and managers approve them. It's a one-page problem statement with
 four rules, sample data and six checks: no solution is included.
 

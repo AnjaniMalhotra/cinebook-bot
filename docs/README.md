@@ -17,7 +17,7 @@ The files are numbered in reading order. Each one is short and uses CineBook's o
 
 Prefer to learn by running code? Start with the notebooks: AG-UI and A2UI on their own first, then a small weather app built from scratch:
 `notebooks/01_agui_basics.ipynb` → `02_a2ui_basics.ipynb` → `03_weather_app.ipynb`. The slides are in
-on the `main` branch ([live](https://anjanimalhotra.github.io/cinebook-bot/presentation/)).
+[presentation/](../presentation/) ([live](https://anjanimalhotra.github.io/cinebook-bot/presentation/)).
 
 ## The three pieces, in one line each
 

@@ -169,7 +169,14 @@ jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
 
 ## 5 · Open the presentation
 
-Live version: https://anjanimalhotra.github.io/cinebook-bot/presentation/. The slides' files are on the `main` branch (`git switch main`, then see this section there).
+Live version: https://anjanimalhotra.github.io/cinebook-bot/presentation/. To run it locally:
+
+```bash
+cd presentation
+python3 -m http.server 8090        # open http://127.0.0.1:8090
+```
+
+Keys: `→` / `←` next and previous, `O` all slides, `T` light/dark, `F` full screen.
 
 ## 6 · Switch branches
 

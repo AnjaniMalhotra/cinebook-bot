@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beyond the Chat Box: AG-UI &amp; A2UI</title>
+  <meta name="description" content="An interactive introduction to AG-UI and A2UI: how an AI agent gets a real user interface." />
+  <script>
+    // Pick the theme before first paint: saved choice, else the system setting.
+    (function () { var t; try { t = localStorage.getItem("deck-theme"); } catch (e) {}
+      if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t; })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236cbbe8'/%3E%3Cstop offset='1' stop-color='%23e5483e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="stage">
+<div class="deck" id="deck">
+  <div class="aurora" aria-hidden="true"><div class="blob c"></div><div class="blob v"></div><div class="blob p"></div></div>
+  <div class="progress" id="progress"></div>
+
+  <aside class="rail">
+    <div class="logo" title="AG-UI × A2UI">AG</div>
+    <button class="rail-btn" id="btn-overview" title="All slides (O)" aria-label="All slides"><i class="ic" data-i="grid"></i></button>
+    <div class="rail-num" id="rail-num">01</div>
+    <div class="rail-total" id="rail-total">/ 23</div>
+    <button class="rail-btn" id="btn-theme" title="Light / dark (T)" aria-label="Switch theme"><i class="ic" data-i="moon"></i></button>
+    <button class="rail-btn" id="btn-full" title="Full screen (F)" aria-label="Full screen"><i class="ic" data-i="expand"></i></button>
+    <div class="rail-label"><b>AG-UI × A2UI</b> · Agent UI layer</div>
+  </aside>
+
+  <div class="livebadge" title="This deck reports itself as AG-UI events"><span class="dot"></span>live stream · <b id="ev-count">0</b> events</div>
+  <div class="toast" id="toast"><span class="ev" id="toast-ev">RUN_STARTED</span><span id="toast-txt">deck connected</span></div>
+  <div class="nav">
+    <button id="btn-prev" aria-label="Previous slide"><i class="ic sm" data-i="left"></i></button>
+    <button class="next" id="btn-next">Next <i class="ic sm" data-i="arrow"></i></button>
+  </div>
+
+  <!-- 01 TITLE -->
+  <section class="slide" data-label="Beyond the chat box">
+    <div class="title-grid">
+      <div>
+        <div class="kicker"><span class="n">00</span>Agent UI layer</div>
+        <h1>Beyond the<br /><em>chat box</em></h1>
+        <p class="lede">How an AI agent gets a real user interface, live, with buttons and cards instead of a wall of text.</p>
+        <div class="title-chips reveal">
+          <span class="chip c"><i class="ic sm" data-i="zap"></i>AG-UI · the live line</span>
+          <span class="chip v"><i class="ic sm" data-i="layout"></i>A2UI · the blueprint</span>
+          <span class="chip"><i class="ic sm" data-i="spark"></i>Google ADK · the agent</span>
+        </div>
+      </div>
+      <div class="hero" aria-hidden="true">
+        <div class="win glass edge">
+          <div class="win-bar"><i></i><i></i><i></i></div>
+          <div class="bubble user" style="max-width:80%">Weather in Pune tomorrow?</div>
+          <div class="toolchip done" style="margin:6px 0"><i class="ic sm" data-i="check"></i>get_weather · done</div>
+          <div class="a2-card" style="margin-top:6px">
+            <div class="a2-row" style="justify-content:space-between"><p class="a2-text h2">Pune · Tomorrow</p><span class="a2"><i class="ic lg" data-i="sun"></i></span></div>
+            <p class="a2-text h1">31°C</p>
+            <p class="a2-text caption">Sunny · light breeze · no rain</p>
+            <div class="a2-row"><span class="a2-btn primary">Next 5 days</span><span class="a2-btn">°F</span></div>
+          </div>
+        </div>
+        <div class="frag glow-c" style="left:0;top:20px;animation-delay:-1s"><span class="chip c mono"><i class="ic sm" data-i="zap"></i>RUN_STARTED</span></div>
+        <div class="frag glow-c" style="right:0;top:60px;animation-delay:-3s"><span class="chip c mono">TOOL_CALL_START</span></div>
+        <div class="frag glow" style="right:10px;top:300px;animation-delay:-2s"><span class="chip v mono"><i class="ic sm" data-i="boxes"></i>updateComponents</span></div>
+        <div class="frag glow-c" style="left:0;bottom:120px;animation-delay:-4s"><span class="chip c mono"><i class="ic sm" data-i="sync"></i>STATE_DELTA</span></div>
+        <div class="frag glow" style="left:230px;bottom:40px;animation-delay:-2.5s"><span class="a2-btn primary" style="display:inline-block">Book now</span></div>
+        <div class="frag glow" style="right:30px;bottom:70px;animation-delay:-5s"><div class="glass" style="padding:10px 14px;border-radius:14px;display:flex;gap:10px;align-items:center"><span class="a2"><i class="ic" data-i="layout"></i></span><span class="mono" style="font-size:12px">{ Card, Text, Button }</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 AGENDA -->
+  <section class="slide" data-label="Today">
+    <div class="kicker"><span class="n">01</span>Today</div>
+    <h2>Five stops, from <em>why</em> to <em>how</em></h2>
+    <div class="body"><div class="grid5 reveal" id="agenda"></div></div>
+  </section>
+
+  <!-- 03 PROBLEM -->
+  <section class="slide" data-label="The problem" data-anchor="problem">
+    <div class="kicker"><span class="n">02</span>The problem</div>
+    <h2>Agents can <em>do</em> things. We still talk to them through <em>one text box</em>.</h2>
+    <div class="body">
+      <div class="grid4 reveal">
+        <div class="glass pad card-t hover-lift"><div class="tile"><i class="ic lg" data-i="clock"></i></div><h3>Silent waiting</h3><p>A spinner. Is it thinking, calling an API, or stuck?</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile"><i class="ic lg" data-i="text"></i></div><h3>Walls of text</h3><p>Tables, choices and forms squeezed into paragraphs.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile"><i class="ic lg" data-i="pause"></i></div><h3>No "are you sure?"</h3><p>No clean way to stop and ask before acting.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile"><i class="ic lg" data-i="unlink"></i></div><h3>Two memories</h3><p>The app and the agent don't share what they know.</p></div>
+      </div>
+      <div class="glass edge pad reveal" style="margin-top:26px;display:flex;gap:20px;align-items:center">
+        <div class="tile c"><i class="ic lg" data-i="spark"></i></div>
+        <p class="explain">What we need: a <b class="ag">standard live connection</b> between agent and app, and a <b class="a2">standard way to describe UI</b>. That's AG-UI and A2UI.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 PROTOCOL MAP -->
+  <section class="slide" data-label="Where they fit">
+    <div class="kicker"><span class="n">03</span>The protocol family</div>
+    <h2>An agent talks to <em>three</em> kinds of things</h2>
+    <div class="body" style="display:grid;grid-template-columns:640px 1fr;gap:40px;align-items:center">
+      <div class="orbit" id="orbit">
+        <svg viewBox="0 0 620 520" aria-hidden="true"><line x1="310" y1="230" x2="110" y2="80"/><line x1="310" y1="230" x2="510" y2="80"/><line x1="310" y1="230" x2="180" y2="440"/><line x1="310" y1="230" x2="440" y2="440"/></svg>
+        <div class="core"><i class="ic lg" data-i="spark"></i>Agent</div>
+        <button class="node" data-k="mcp" style="left:110px;top:80px"><i class="ic lg" data-i="tool"></i><b>MCP</b><span>tools &amp; data</span></button>
+        <button class="node" data-k="a2a" style="left:510px;top:80px"><i class="ic lg" data-i="users"></i><b>A2A</b><span>other agents</span></button>
+        <button class="node on" data-k="agui" style="left:180px;top:440px"><i class="ic lg" data-i="zap"></i><b>AG-UI</b><span>your app, live</span></button>
+        <button class="node v" data-k="a2ui" style="left:440px;top:440px"><i class="ic lg" data-i="layout"></i><b>A2UI</b><span>what to draw</span></button>
+      </div>
+      <div class="glass edge pad" id="orbit-detail" style="min-height:300px"></div>
+    </div>
+  </section>
+
+  <!-- 05 AG-UI SIMPLE -->
+  <section class="slide" data-label="AG-UI in simple words" data-anchor="agui">
+    <div class="kicker"><span class="n">04</span>AG-UI</div>
+    <h2>AG-UI is a <em class="c">live line</em> between your app and the agent</h2>
+    <div class="who"><i class="ic sm" data-i="building"></i>Introduced by <b>CopilotKit</b> · 2025 · open source · works with Google ADK, LangGraph, CrewAI…</div>
+    <div class="body reveal">
+      <div class="glass glow-c pad">
+        <div class="pipe">
+          <div class="end"><div class="tile"><i class="ic lg" data-i="monitor"></i></div>Your app</div>
+          <div class="lane">
+            <span class="lbl" style="left:16px;top:10px">one request →</span>
+            <span class="lbl" style="right:16px;bottom:10px">← many small events, as they happen</span>
+            <span class="req chip">your message</span>
+            <span class="pkt"><span class="chip c mono">RUN_STARTED</span></span>
+            <span class="pkt" style="animation-delay:1s"><span class="chip c mono">TOOL_CALL_START</span></span>
+            <span class="pkt" style="animation-delay:2s"><span class="chip c mono">TEXT_MESSAGE_CONTENT</span></span>
+            <span class="pkt" style="animation-delay:3s"><span class="chip c mono">STATE_DELTA</span></span>
+            <span class="pkt" style="animation-delay:4s"><span class="chip c mono">RUN_FINISHED</span></span>
+          </div>
+          <div class="end"><div class="tile c"><i class="ic lg" data-i="spark"></i></div>Agent</div>
+        </div>
+      </div>
+      <div class="grid3" style="margin-top:22px">
+        <div class="glass pad card-t hover-lift"><div class="tile c sm"><i class="ic" data-i="eye"></i></div><h3>Not a letter, a live call</h3><p>Instead of one answer at the end, you get a running commentary.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile c sm"><i class="ic" data-i="list"></i></div><h3>A shared vocabulary</h3><p>About 16 standard event types any app can understand.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile c sm"><i class="ic" data-i="plug"></i></div><h3>Plug any agent in</h3><p>Any agent framework on the back, any app in front.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 AG-UI CAPABILITIES -->
+  <section class="slide" data-label="What AG-UI lets you build">
+    <div class="kicker"><span class="n">05</span>AG-UI · interactive</div>
+    <h2>Six things AG-UI <em class="c">unlocks</em></h2>
+    <div class="body" style="display:grid;grid-template-columns:520px 1fr;gap:28px">
+      <div class="picklist" id="cap-list"></div>
+      <div class="glass edge pad preview">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 id="cap-title"></h3><button class="btn" id="cap-replay"><i class="ic sm" data-i="reset"></i>Replay</button></div>
+        <p class="explain" id="cap-explain" style="margin-bottom:14px"></p>
+        <div class="screen" id="cap-screen"></div>
+        <div class="evline" id="cap-events"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 AG-UI EVENTS -->
+  <section class="slide" data-label="A run, event by event">
+    <div class="kicker"><span class="n">06</span>AG-UI · interactive</div>
+    <h2>A run is a <em class="c">stream of events</em></h2>
+    <p class="lede">Five families. Press play and watch one run light them up.</p>
+    <div class="body">
+      <div class="grid5 reveal" id="fams"></div>
+      <div class="row" style="margin-top:24px;gap:18px"><button class="btn go" id="fam-play"><i class="ic sm" data-i="play"></i>Play a run</button><span class="now" id="fam-now"></span></div>
+    </div>
+  </section>
+
+  <!-- 08 A2UI SIMPLE -->
+  <section class="slide" data-label="A2UI in simple words" data-anchor="a2ui">
+    <div class="kicker v"><span class="n">07</span>A2UI</div>
+    <h2>A2UI: the agent sends a <em class="v">blueprint</em>, never code</h2>
+    <div class="who"><i class="ic sm" data-i="building"></i>Introduced by <b>Google</b> · Dec 2025 · open source · CopilotKit was a launch partner</div>
+    <div class="body reveal">
+      <div class="glass glow-v pad" style="padding:34px">
+        <div class="flow">
+          <div class="fs"><div class="tile v"><i class="ic xl" data-i="file"></i></div><b>A blueprint</b><span>"a card, with a title, a big number and a button"</span></div>
+          <i class="ic lg fa" data-i="arrow"></i>
+          <div class="fs"><div class="tile"><i class="ic xl" data-i="boxes"></i></div><b>The app's own parts</b><span>its trusted, pre-built components</span></div>
+          <i class="ic lg fa" data-i="arrow"></i>
+          <div class="fs"><div class="tile v"><i class="ic xl" data-i="layout"></i></div><b>A native screen</b><span>in the app's own look and feel</span></div>
+        </div>
+      </div>
+      <div class="grid3" style="margin-top:22px">
+        <div class="glass pad card-t hover-lift"><div class="tile v sm"><i class="ic" data-i="shield"></i></div><h3>Safe like data</h3><p>Only parts the app knows. Nothing to execute.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile v sm"><i class="ic" data-i="brush"></i></div><h3>Always on-brand</h3><p>The app decides fonts, colours and spacing.</p></div>
+        <div class="glass pad card-t hover-lift"><div class="tile v sm"><i class="ic" data-i="devices"></i></div><h3>Works anywhere</h3><p>Same blueprint on web, mobile and desktop.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 A2UI CONCEPTS -->
+  <section class="slide" data-label="The parts of A2UI">
+    <div class="kicker v"><span class="n">08</span>A2UI · interactive</div>
+    <h2>Six words explain <em class="v">all of A2UI</em></h2>
+    <div class="body" style="display:grid;grid-template-columns:520px 1fr;gap:28px">
+      <div class="picklist" id="a2-list"></div>
+      <div class="glass edge pad" style="display:flex;flex-direction:column;gap:18px">
+        <p class="explain" id="a2-explain"></p>
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:22px;align-items:start">
+          <div class="surface" data-label="surface · weather" id="a2-surface"></div>
+          <div class="stack" id="a2-side"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 A2UI THREE MESSAGES -->
+  <section class="slide" data-label="Three messages draw a screen">
+    <div class="kicker v"><span class="n">09</span>A2UI · try it</div>
+    <h2>Three messages <em class="v">draw a screen</em></h2>
+    <div class="body">
+      <div class="grid3 reveal" id="bp-tiles">
+        <div class="pick v" data-m="0"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>1 · Open a surface</b><small class="mono">createSurface</small><span class="one">Make a blank canvas with a name.</span></div></div>
+        <div class="pick v" data-m="1"><div class="tile v sm"><i class="ic" data-i="boxes"></i></div><div><b>2 · List the parts</b><small class="mono">updateComponents</small><span class="one">Say which parts go where.</span></div></div>
+        <div class="pick v" data-m="2"><div class="tile v sm"><i class="ic" data-i="database"></i></div><div><b>3 · Fill in the data</b><small class="mono">updateDataModel</small><span class="one">Pour in the real values.</span></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px">
+        <div class="glass pad" style="display:flex;flex-direction:column;gap:16px">
+          <div class="row"><span class="dim"><i class="ic" data-i="pin"></i></span><input class="field" id="pg-city" value="Pune" style="flex:1" aria-label="City" /></div>
+          <div class="row"><span class="dim"><i class="ic" data-i="thermo"></i></span><input type="range" id="pg-temp" min="-5" max="45" value="31" style="flex:1;accent-color:var(--a2)" aria-label="Temperature" /></div>
+          <div class="row"><button class="btn" id="pg-build"><i class="ic sm" data-i="play"></i>Build step by step</button><button class="btn" id="pg-evil"><i class="ic sm" data-i="x"></i>Send an unknown part</button></div>
+          <div class="explain" id="pg-out" style="font-size:16px"></div>
+        </div>
+        <div class="surface" data-label="surface" id="pg-surface" style="min-height:270px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 DIFFERENCE -->
+  <section class="slide" data-label="AG-UI vs A2UI">
+    <div class="kicker"><span class="n">10</span>How are they different?</div>
+    <h2>One is the <em class="c">road</em>. The other is the <em class="v">parcel</em>.</h2>
+    <div class="body">
+      <div class="glass edge diff reveal">
+        <div class="h"></div>
+        <div class="h c"><span class="tile c sm"><i class="ic" data-i="zap"></i></span>AG-UI</div>
+        <div class="h v"><span class="tile v sm"><i class="ic" data-i="layout"></i></span>A2UI</div>
+        <div class="k"><i class="ic sm" data-i="spark"></i>What it is</div><div class="c">A <b>connection</b> (protocol)</div><div class="v">A <b>format</b> (UI description)</div>
+        <div class="k"><i class="ic sm" data-i="send"></i>What it moves</div><div class="c">Events: text, tool calls, state</div><div class="v">Screens: parts + data</div>
+        <div class="k"><i class="ic sm" data-i="chat"></i>Question it answers</div><div class="c">"What is the agent doing now?"</div><div class="v">"What should the screen show?"</div>
+        <div class="k"><i class="ic sm" data-i="building"></i>Made by</div><div class="c">CopilotKit</div><div class="v">Google</div>
+        <div class="k"><i class="ic sm" data-i="eye"></i>Think of it as</div><div class="c">The phone line</div><div class="v">The blueprint sent over it</div>
+        <div class="k"><i class="ic sm" data-i="link"></i>Together</div><div class="c" style="grid-column:span 2;text-align:center">A2UI travels <b>inside</b> AG-UI's <span class="chip c mono" style="margin:0 6px">STATE_DELTA</span> events</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 MIX & MATCH -->
+  <section class="slide" data-label="Mix and match">
+    <div class="kicker"><span class="n">11</span>Interactive</div>
+    <h2>Turn each one <em>on and off</em></h2>
+    <div class="body" style="display:grid;grid-template-columns:420px 1fr;gap:28px">
+      <div class="stack" style="display:flex;flex-direction:column;gap:14px">
+        <button class="switch" id="sw-ag"><span class="knob"></span><span><b class="ag">AG-UI</b><small>the live line: you see progress as it happens</small></span></button>
+        <button class="switch v" id="sw-a2"><span class="knob"></span><span><b class="a2">A2UI</b><small>the blueprint: real cards instead of text</small></span></button>
+        <div class="glass pad" style="margin-top:8px"><div class="row" style="gap:10px;margin-bottom:8px"><i class="ic a2" data-i="spark"></i><b id="mix-title" style="font:700 19px var(--head)"></b></div><p class="explain" id="mix-text" style="font-size:16px"></p></div>
+      </div>
+      <div class="glass edge pad" style="display:flex;flex-direction:column">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="muted">What the user experiences</span><button class="btn" id="mix-play"><i class="ic sm" data-i="play"></i>Play</button></div>
+        <div class="screen" id="mix-screen" style="flex:1;border-radius:16px;border:1px solid var(--border);background:var(--glass);padding:18px;display:flex;flex-direction:column;gap:6px;overflow:hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 SIDE BY SIDE -->
+  <section class="slide" data-label="Same question, three apps" data-anchor="arch">
+    <div class="kicker"><span class="n">12</span>Live demo</div>
+    <h2>Same question, <em>three apps</em></h2>
+    <div class="row" style="margin-top:20px">
+      <input class="field" id="sbs-input" value="What's the weather in Pune tomorrow?" style="flex:1" aria-label="Message" />
+      <button class="btn go" id="sbs-send"><i class="ic sm" data-i="send"></i>Send to all three</button>
+    </div>
+    <div class="body" style="margin-top:20px">
+      <div class="sbs">
+        <div class="glass sbs-col"><div class="sbs-head"><span class="tile sm"><i class="ic" data-i="chat"></i></span><b>Plain chatbot</b></div><div class="sbs-chat" id="sbs-c1"></div><div class="sbs-log" id="sbs-l1"></div><div class="sbs-foot"><span>first feedback</span><b id="sbs-t1">–</b></div></div>
+        <div class="glass glow-c sbs-col"><div class="sbs-head"><span class="tile c sm"><i class="ic" data-i="zap"></i></span><b>+ AG-UI</b></div><div class="sbs-chat" id="sbs-c2"></div><div class="sbs-log" id="sbs-l2"></div><div class="sbs-foot"><span>first feedback</span><b id="sbs-t2">–</b></div></div>
+        <div class="glass glow-v sbs-col"><div class="sbs-head"><span class="tile v sm"><i class="ic" data-i="layout"></i></span><b>+ AG-UI + A2UI</b></div><div class="sbs-chat" id="sbs-c3"></div><div class="sbs-log" id="sbs-l3"></div><div class="sbs-foot"><span>first feedback</span><b id="sbs-t3">–</b></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 ARCHITECTURE -->
+  <section class="slide" data-label="The big picture">
+    <div class="kicker"><span class="n">13</span>Architecture</div>
+    <h2>The <em>big picture</em></h2>
+    <p class="lede">Four zones, ten parts. Hover or tap any box.</p>
+    <div class="body" style="display:flex;flex-direction:column;gap:18px">
+      <svg class="diagram" id="arch-svg" viewBox="0 0 1000 270" role="img" aria-label="Architecture"></svg>
+      <div class="glass edge pad tipbox" id="arch-tip"></div>
+    </div>
+  </section>
+
+  <!-- 15 JOURNEY -->
+  <section class="slide" data-label="One message, start to finish">
+    <div class="kicker"><span class="n">14</span>Architecture · step by step</div>
+    <h2>One message, <em>start to finish</em></h2>
+    <div class="body jr-wrap" style="margin-top:18px">
+      <svg class="diagram" id="jr-svg" viewBox="0 0 1000 270" style="height:330px" role="img" aria-label="Message journey"></svg>
+      <div class="jr-panel"><div class="glass pad" id="jr-text"></div><div class="glass pad facts" id="jr-facts"></div></div>
+      <div class="jr-controls"><div class="row"><button class="btn" id="jr-prev"><i class="ic sm" data-i="left"></i>Back</button><button class="btn go" id="jr-next">Next step<i class="ic sm" data-i="arrow"></i></button><button class="btn" id="jr-auto"><i class="ic sm" data-i="play"></i>Auto</button></div><div class="dots" id="jr-dots"></div></div>
+    </div>
+  </section>
+
+  <!-- 16 WHO DOES WHAT -->
+  <section class="slide" data-label="Who does what">
+    <div class="kicker"><span class="n">15</span>The brain behind the UI</div>
+    <h2>The LLM decides <em>what</em>. Code decides <em>how</em>.</h2>
+    <div class="body reveal">
+      <div class="glass edge pad" style="padding:30px">
+        <div class="flow">
+          <div class="fs"><div class="tile c"><i class="ic xl" data-i="spark"></i></div><b>The LLM decides</b><span>what you want, which tool to call</span></div>
+          <i class="ic lg fa" data-i="arrow"></i>
+          <div class="fs"><div class="tile"><i class="ic xl" data-i="tool"></i></div><b>Code does the work</b><span>fetches data, prices, builds the blueprint</span></div>
+          <i class="ic lg fa" data-i="arrow"></i>
+          <div class="fs"><div class="tile v"><i class="ic xl" data-i="monitor"></i></div><b>The app draws</b><span>with its own components</span></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:22px">
+        <div class="glass pad">
+          <div class="row"><span class="ag"><i class="ic" data-i="sync"></i></span><h3>Shared state</h3></div>
+          <div class="mini"><div class="nd"><div class="tile c sm"><i class="ic" data-i="spark"></i></div>Agent</div><i class="ic ar" data-i="swap"></i><div class="nd"><div class="tile sm"><i class="ic" data-i="database"></i></div>State</div><i class="ic ar" data-i="swap"></i><div class="nd"><div class="tile sm"><i class="ic" data-i="monitor"></i></div>App</div></div>
+          <p class="muted" style="margin:0">Both sides see the same data. Only the changes travel.</p>
+        </div>
+        <div class="glass pad">
+          <div class="row"><span class="ag"><i class="ic" data-i="check"></i></span><h3>Ask before acting</h3></div>
+          <div class="mini"><div class="nd"><div class="tile c sm"><i class="ic" data-i="spark"></i></div>Agent asks</div><i class="ic ar" data-i="arrow"></i><div class="nd"><div class="tile sm"><i class="ic" data-i="pause"></i></div>Run pauses</div><i class="ic ar" data-i="arrow"></i><div class="nd"><div class="tile sm"><i class="ic" data-i="user"></i></div>You approve</div><i class="ic ar" data-i="arrow"></i><div class="nd"><div class="tile sm"><i class="ic" data-i="shield"></i></div>Code checks</div></div>
+          <p class="muted" style="margin:0">The risky step can't run without a yes. Code enforces it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 CASE: PROBLEM -->
+  <section class="slide" data-label="Case study: the problem" data-anchor="case">
+    <div class="kicker"><span class="n">16</span>Case study</div>
+    <h2>Booking a movie ticket today is a <em>maze of pages</em></h2>
+    <div class="body">
+      <button class="btn go" id="mz-play"><i class="ic sm" data-i="play"></i>Walk the pages</button>
+      <div class="maze" id="maze" style="margin:28px 0"></div>
+      <div class="row" style="gap:18px">
+        <div class="glass stat"><b id="mz-pages">0</b><span>pages</span></div>
+        <div class="glass stat"><b id="mz-clicks">0</b><span>clicks &amp; taps</span></div>
+        <div class="glass stat"><b>+1</b><span>more page to manage bookings</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 CASE: BEFORE (tech stack) -->
+  <section class="slide" data-label="Case study: CineBook today">
+    <div class="kicker"><span class="n">17</span>Case study · what the FDE finds first</div>
+    <h2>Before: CineBook's <em>tech stack</em> today</h2>
+    <div class="body stack-slide">
+      <svg class="diagram stackmap" id="before-svg" viewBox="0 0 1000 360" role="img" aria-label="CineBook before the assistant"></svg>
+      <div class="grid4 reveal">
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="monitor"></i></div><div><b>Frontend</b><span>HTML, CSS, plain JS modules. No framework, no build.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="server"></i></div><div><b>Backend</b><span>Python · FastAPI on uvicorn: one JSON API.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="database"></i></div><div><b>Data</b><span>SQLite file: seats and bookings; movies.json synced in.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="globe"></i></div><div><b>Hosting</b><span>One Docker container on Google Cloud Run.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 CASE: SOLUTION -->
+  <section class="slide" data-label="Case study: what we built">
+    <div class="kicker"><span class="n">18</span>Case study · the solution</div>
+    <h2>CineBook: <em>one conversation</em> instead of 11 pages</h2>
+    <p class="lede">As FDEs, we added a booking assistant to the cinema site with Google ADK, <b class="ag">AG-UI</b> and <b class="a2">A2UI</b>.</p>
+    <div class="body reveal">
+      <div class="vs">
+        <div class="glass pad"><div class="row"><span class="dim"><i class="ic" data-i="layers"></i></span><h3>Before · booking pages</h3></div><div class="steps" id="vs-before"></div></div>
+        <div class="mid"><i class="ic lg" data-i="arrow"></i></div>
+        <div class="glass edge pad"><div class="row"><span class="ag"><i class="ic" data-i="chat"></i></span><h3>After · the assistant</h3></div>
+          <div class="bubble user" style="margin-top:14px;max-width:100%">Book 2 tickets for Dune: Part Three tonight</div><div class="steps good" id="vs-after"></div></div>
+      </div>
+      <div class="grid3" style="margin-top:22px">
+        <div class="glass pad row" style="flex-wrap:nowrap;gap:16px"><div class="tile c sm"><i class="ic" data-i="zap"></i></div><span><b class="ag">AG-UI</b> · live progress, booking panel, confirm step</span></div>
+        <div class="glass pad row" style="flex-wrap:nowrap;gap:16px"><div class="tile v sm"><i class="ic" data-i="layout"></i></div><span><b class="a2">A2UI</b> · show cards, seat map, snacks, e-ticket</span></div>
+        <div class="glass pad row" style="flex-wrap:nowrap;gap:16px"><div class="tile sm"><i class="ic" data-i="shield"></i></div><span><b>Code</b> · prices, seats and the payment rule</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 CASE: AFTER (where the AI fits) -->
+  <section class="slide" data-label="Case study: where the AI fits">
+    <div class="kicker"><span class="n">19</span>Case study · after</div>
+    <h2>After: the assistant <em>plugs in</em>. Nothing is rebuilt.</h2>
+    <div class="body stack-slide">
+      <svg class="diagram stackmap" id="after-svg" viewBox="0 0 1000 360" role="img" aria-label="CineBook with the assistant added"></svg>
+      <div class="grid3 reveal">
+        <div class="glass stackcard new"><div class="tile v sm"><i class="ic" data-i="plus"></i></div><div><b>Added: one new lane</b><span>Assistant, /agent, ADK agent, tools, Gemini: 6 Python + 5 web files.</span></div></div>
+        <div class="glass stackcard"><div class="tile c sm"><i class="ic" data-i="check"></i></div><div><b>Reused as is</b><span>Same API, database and bill(): both ways to book share them.</span></div></div>
+        <div class="glass stackcard"><div class="tile sm"><i class="ic" data-i="tool"></i></div><div><b>Touched lightly</b><span>server.py mounts /agent; pages get a chat launcher.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 CASE: JOURNEY -->
+  <section class="slide" data-label="Case study: how a booking flows">
+    <div class="kicker"><span class="n">20</span>Case study · step by step</div>
+    <h2>"Book 2 tickets": <em>what happens?</em></h2>
+    <div class="body jr-wrap" style="margin-top:18px">
+      <svg class="diagram" id="cb-svg" viewBox="0 0 1000 270" style="height:330px" role="img" aria-label="CineBook booking flow"></svg>
+      <div class="jr-panel"><div class="glass pad" id="cb-text"></div><div class="glass pad facts" id="cb-facts"></div></div>
+      <div class="jr-controls"><div class="row"><button class="btn" id="cb-prev"><i class="ic sm" data-i="left"></i>Back</button><button class="btn go" id="cb-next">Next step<i class="ic sm" data-i="arrow"></i></button><button class="btn" id="cb-auto"><i class="ic sm" data-i="play"></i>Auto</button></div><div class="dots" id="cb-dots"></div></div>
+    </div>
+  </section>
+
+  <!-- 22 RECAP -->
+  <section class="slide" data-label="Recap">
+    <div class="kicker"><span class="n">21</span>Wrap-up</div>
+    <h2>Four things to <em>remember</em></h2>
+    <div class="body"><div class="grid2 reveal recap">
+      <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile c"><i class="ic lg" data-i="zap"></i></div><div><h3>AG-UI = the live line</h3><p class="muted" style="margin:4px 0 0">One request in, a stream of events out.</p></div></div>
+      <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile v"><i class="ic lg" data-i="layout"></i></div><div><h3>A2UI = the blueprint</h3><p class="muted" style="margin:4px 0 0">UI as data, drawn with the app's own parts.</p></div></div>
+      <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile"><i class="ic lg" data-i="sync"></i></div><div><h3>Shared state</h3><p class="muted" style="margin:4px 0 0">Agent and app see the same data, live.</p></div></div>
+      <div class="glass pad row hover-lift" style="flex-wrap:nowrap;gap:20px"><div class="tile"><i class="ic lg" data-i="shield"></i></div><div><h3>Code keeps the rules</h3><p class="muted" style="margin:4px 0 0">The LLM decides what; code decides money and safety.</p></div></div>
+    </div></div>
+  </section>
+
+  <!-- 23 DOCS -->
+  <section class="slide" data-label="Official documentation">
+    <div class="kicker"><span class="n">22</span>Keep exploring</div>
+    <h2>Official <em>documentation</em></h2>
+    <p class="lede">Everything in this deck comes from these sources.</p>
+    <div class="body"><div class="grid2 reveal">
+      <div class="links">
+        <a class="lnk" href="https://docs.ag-ui.com" target="_blank" rel="noopener"><span class="tile c sm"><i class="ic" data-i="zap"></i></span><span class="t">AG-UI documentation<small>docs.ag-ui.com</small></span><i class="ic sm" data-i="out"></i></a>
+        <a class="lnk" href="https://github.com/ag-ui-protocol/ag-ui" target="_blank" rel="noopener"><span class="tile sm"><i class="ic" data-i="code"></i></span><span class="t">AG-UI repository<small>github.com/ag-ui-protocol/ag-ui</small></span><i class="ic sm" data-i="out"></i></a>
+        <a class="lnk" href="https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/adk-middleware" target="_blank" rel="noopener"><span class="tile sm"><i class="ic" data-i="plug"></i></span><span class="t">Google ADK ↔ AG-UI examples<small>ag-ui-adk middleware</small></span><i class="ic sm" data-i="out"></i></a>
+        <a class="lnk" href="https://docs.copilotkit.ai" target="_blank" rel="noopener"><span class="tile sm"><i class="ic" data-i="building"></i></span><span class="t">CopilotKit<small>docs.copilotkit.ai</small></span><i class="ic sm" data-i="out"></i></a>
+      </div>
+      <div class="links">
+        <a class="lnk" href="https://a2ui.org" target="_blank" rel="noopener"><span class="tile v sm"><i class="ic" data-i="layout"></i></span><span class="t">A2UI specification<small>a2ui.org</small></span><i class="ic sm" data-i="out"></i></a>
+        <a class="lnk" href="https://github.com/google/A2UI" target="_blank" rel="noopener"><span class="tile sm"><i class="ic" data-i="code"></i></span><span class="t">A2UI repository<small>github.com/google/A2UI</small></span><i class="ic sm" data-i="out"></i></a>
+        <a class="lnk" href="https://google.github.io/adk-docs/" target="_blank" rel="noopener"><span class="tile sm"><i class="ic" data-i="spark"></i></span><span class="t">Google ADK documentation<small>google.github.io/adk-docs</small></span><i class="ic sm" data-i="out"></i></a>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="overview" id="overview" role="dialog" aria-label="All slides">
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:34px;margin:0">All slides</h2><button class="btn" id="ov-close"><i class="ic sm" data-i="x"></i>Close</button></div>
+    <div class="ov-grid" id="ov-grid"></div>
+  </div>
+</div>
+</div>
+<script src="deck.js"></script>
+</body>
+</html>

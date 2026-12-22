@@ -1,0 +1,8 @@
+[
+  { "id": "E1", "name": "Arjun Mehta",  "role": "CEO",                 "manager": null },
+  { "id": "E2", "name": "Kavya Nair",   "role": "Head of Operations",  "manager": "E1" },
+  { "id": "E3", "name": "Imran Shaikh", "role": "Warehouse Supervisor", "manager": "E2" },
+  { "id": "E4", "name": "Divya Rao",    "role": "Inventory Analyst",   "manager": "E2" },
+  { "id": "E5", "name": "Suresh Pillai", "role": "Head of Fleet",      "manager": "E1" },
+  { "id": "E6", "name": "Ananya Ghosh", "role": "Route Planner",       "manager": "E5" }
+]

@@ -93,6 +93,8 @@ notebooks/        01 AG-UI and 02 A2UI basics (standalone), 03 builds the weathe
                   weather_app/ (the same app as files: forecast, card, agent, server, index.html)
 docs/             README (start here), 00-notebooks, 01-architecture, 02-agui, 03-a2ui (real logs + JSON), 04-deploy,
                   05-troubleshooting, 06-course-map: numbered in reading order
+presentation/     the AG-UI & A2UI slides (static HTML, GitHub Pages)
+assignment/       students' hands-on: ClaimDesk expense-claim assistant (problem statement, data; no solution)
 commands.md       every command to run, test and deploy
 ```
 

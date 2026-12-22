@@ -1,0 +1,9 @@
+[
+  { "id": "C-101", "employee": "E4", "date": "2026-12-11", "submitted_on": "2026-12-11", "category": "cab",      "amount": 520,  "description": "Cab to Hosur warehouse",   "has_receipt": true,  "status": "pending" },
+  { "id": "C-102", "employee": "E3", "date": "2026-12-15", "submitted_on": "2026-12-16", "category": "meals",    "amount": 1150, "description": "Dinner during night shift", "has_receipt": true,  "status": "pending" },
+  { "id": "C-103", "employee": "E4", "date": "2026-12-14", "submitted_on": "2026-12-14", "category": "meals",    "amount": 450,  "description": "Lunch at Hosur",            "has_receipt": false, "status": "pending" },
+  { "id": "C-104", "employee": "E6", "date": "2026-12-10", "submitted_on": "2026-12-12", "category": "cab",      "amount": 1200, "description": "Cab to Chennai depot",      "has_receipt": false, "status": "pending" },
+  { "id": "C-105", "employee": "E3", "date": "2026-10-31", "submitted_on": "2026-12-17", "category": "internet", "amount": 999,  "description": "Home broadband, October",   "has_receipt": true,  "status": "pending" },
+  { "id": "C-106", "employee": "E6", "date": "2026-12-12", "submitted_on": "2026-12-13", "category": "supplies", "amount": 2400, "description": "Printer toner",             "has_receipt": true,  "status": "pending" },
+  { "id": "C-107", "employee": "E2", "date": "2026-12-15", "submitted_on": "2026-12-15", "category": "cab",      "amount": 900,  "description": "Cab to a vendor meeting",   "has_receipt": true,  "status": "pending" }
+]
