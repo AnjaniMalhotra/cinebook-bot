@@ -2,14 +2,6 @@
 
 Every command runs from the project folder (`cinebook-bot/`) unless it says otherwise.
 
-| § | For |
-|---|---|
-| [0](#0--a-brand-new-google-cloud-project-from-zero) | a brand-new Google Cloud project: create it, link billing, turn on Vertex AI |
-| [1](#1--set-up-once) | Python, the packages and Gemini on Vertex AI |
-| [2](#2--the-notebooks-and-the-weather-app) | run the notebooks and the weather app |
-| [3](#3--switch-branches) | switch branches |
-| [4](#4--clean-up-and-delete-the-project) | clean up: delete the project when the course is over |
-
 ## 0 · A brand-new Google Cloud project, from zero
 
 Skip this if you already have a project with billing. Otherwise, install the `gcloud` CLI
@@ -49,7 +41,6 @@ gcloud billing projects describe cinebook-course-12345 # billingEnabled: true?
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # then set your project id in it (below)
 ```
 
 Using [uv](https://docs.astral.sh/uv/)? It is faster and fetches Python 3.12 for you:
@@ -61,6 +52,12 @@ uv pip install -r requirements.txt
 
 **Windows:** activate with `.venv\Scripts\activate` (PowerShell or Command Prompt) and type `python` where this
 file says `python3`. Everything else is the same.
+
+The booking site needs no AI. **The notebooks** call Gemini; set it up like this (section 0 starts a project from zero):
+
+```bash
+cp .env.example .env               # then set your project id in it (below)
+```
 
 **Gemini on Vertex AI.** You need a Google Cloud project with a **full (paid) billing account**. A free-trial account
 gets `403 ... eligible paid billing account`: in the Cloud Console, **Billing → Activate full account** (any trial
@@ -91,7 +88,39 @@ python -c "from dotenv import load_dotenv; load_dotenv('.env'); from google impo
 
 Your sign-in stays on your machine (`~/.config/gcloud/`), not in the project folder, and `.env` holds no secret.
 
-## 2 · The notebooks and the weather app
+## 2 · Run the booking site
+
+```bash
+source .venv/bin/activate
+uvicorn app.server:app --reload    # open http://127.0.0.1:8000
+```
+
+Stop it with `Ctrl+C`. Port busy? Add `--port 8001`.
+
+The first start creates `cinebook.db` (SQLite) and copies `app/movies.json` into it.
+
+## 2b · The database
+
+```bash
+python -m app.db sync              # after editing app/movies.json: new movies show up without a restart
+python -m app.db reset             # a fresh cinema: every customer's seats and bookings removed
+sqlite3 cinebook.db "SELECT * FROM bookings"   # look inside (optional: needs the sqlite3 tool)
+```
+
+## 3 · Check it by hand
+
+With the site running:
+
+1. The home page lists 19 movies; the genre chips and the search filter them.
+2. Book a show: poster → **Book tickets** → a date and a time → 2 seats → **Pay**.
+3. At checkout, add a snack and try `SNACKS20`: the total drops by 20% of the snacks. `FREE` shows an error.
+4. **Confirm and pay** shows the ticket; **Download ticket** saves a PNG; **My bookings** lists it.
+5. Open the same show again: the seats you booked now show as sold.
+6. Restart the server (save any `.py` file, or `Ctrl+C` and start again): those seats are still sold.
+7. **My bookings → Cancel**: open the show again and the seats are free.
+8. Switch the theme (☾/☀) and narrow the window to phone width: everything still fits.
+
+## 4 · The notebooks and the weather app
 
 ```bash
 cd notebooks
@@ -108,31 +137,19 @@ Re-run a notebook from the command line and save its outputs, from `notebooks/`:
 jupyter nbconvert --to notebook --execute --inplace 01_agui_basics.ipynb
 ```
 
-## 3 · Switch branches
-
-Each branch is built on top of the one before it:
+## 5 · Switch branches
 
 ```bash
-git switch notebooks               # the AG-UI and A2UI notebooks + the weather app (this branch)
+git switch notebooks               # the AG-UI and A2UI notebooks + the weather app
 git switch legacy                  # + CineBook, the booking site with no AI
 git switch agui-assistant          # + CineBook's AI booking assistant
 git switch main                    # + the presentation and the assignment: everything
 ```
 
-## 4 · Clean up and delete the project
-
-**Delete the whole project** when the course is over. This stops all billing for it and removes everything inside:
+## 6 · Deploy to Cloud Run (optional)
 
 ```bash
-gcloud projects delete cinebook-course-12345     # asks you to confirm
-gcloud projects undelete cinebook-course-12345   # changed your mind? Works for 30 days
+gcloud run deploy cinebook --source . --region asia-south1 --allow-unauthenticated --max-instances 1
 ```
 
-**Tidy your computer:**
-
-```bash
-gcloud auth application-default revoke           # remove the code's sign-in (ADC)
-gcloud config unset project                      # forget the default project
-```
-
-Delete the `.venv/` folder to remove the installed packages.
+Cloud Run builds the `Dockerfile` for you: you don't need Docker installed.
