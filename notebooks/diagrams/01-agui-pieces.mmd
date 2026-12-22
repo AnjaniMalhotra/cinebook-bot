@@ -1,0 +1,7 @@
+flowchart LR
+    app["Your app<br/>(here: helpers.run)"] -- "RunAgentInput" --> ep["POST /agent<br/>add_adk_fastapi_endpoint"]
+    ep --> tr["ADKAgent<br/>(ag-ui-adk: the translator)"]
+    tr --> ag["LlmAgent<br/>(Google ADK: the brain)"]
+    ag <--> gem["Gemini<br/>on Vertex AI"]
+    ag --> tool["roll_dice()<br/>your Python tool"]
+    tr -- "AG-UI events (SSE)" --> app

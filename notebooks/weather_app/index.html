@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather agent · AG-UI + A2UI</title>
+  <style>
+    :root { --bg: #0d1020; --panel: #151a30; --line: #262d4d; --text: #e9ecff; --muted: #8e96bb; --ag: #5cc8ff; --a2: #a68bff; }
+    @media (prefers-color-scheme: light) { :root { --bg: #f4f5fb; --panel: #fff; --line: #dde0ef; --text: #161a33; --muted: #646b90; --ag: #1a8fd8; --a2: #7656ee; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; display: grid; grid-template-columns: 1fr 380px; gap: 16px; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    h1 { font-size: 20px; margin: 0 0 4px; } .muted { color: var(--muted); font-size: 13px; }
+    .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    #chat { display: flex; flex-direction: column; gap: 8px; min-height: 360px; }
+    .msg { padding: 8px 12px; border-radius: 12px; max-width: 85%; }
+    .user { align-self: flex-end; background: var(--ag); color: #fff; }
+    .assistant { align-self: flex-start; border: 1px solid var(--line); }
+    #status { color: var(--ag); font-size: 13px; min-height: 20px; }
+    form { display: flex; gap: 8px; margin-top: 10px; }
+    input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
+    button { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+    form button { background: var(--ag); color: #fff; border: 0; }
+    /* A2UI: the app decides the look of every component */
+    .surface { border: 1px solid var(--a2); border-radius: 14px; padding: 14px; margin-top: 4px; }
+    .Card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .Column { display: flex; flex-direction: column; gap: 4px; } .Row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .Text { margin: 0; } .caption { color: var(--muted); font-size: 13px; }
+    #temp { font-size: 34px; font-weight: 800; } #place { font-weight: 700; }
+    .Button.primary { background: var(--a2); color: #fff; border: 0; }
+    .refused { color: #e5484d; font-size: 13px; }
+    #log { font: 12px/1.6 ui-monospace, Menlo, monospace; height: 520px; overflow: auto; }
+    #log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #log b { color: var(--ag); font-weight: 600; } #log .s b { color: var(--a2); }
+  </style>
+  <!-- The official AG-UI client, from a pinned CDN URL (no build step). -->
+  <script type="importmap">{ "imports": { "@ag-ui/client": "https://esm.sh/@ag-ui/client@1.0.4" } }</script>
+</head>
+<body>
+<main>
+  <section class="box">
+    <h1>Weather agent</h1>
+    <div class="muted">Google ADK agent · talks over AG-UI · draws its answer with A2UI</div>
+    <div id="chat" style="margin-top:12px"></div>
+    <div id="status"></div>
+    <form id="form"><input id="input" value="What's the weather in Pune tomorrow?" aria-label="Message" /><button>Send</button></form>
+  </section>
+  <section class="box">
+    <h1>AG-UI events</h1>
+    <div class="muted">Every event the agent streams back, live.</div>
+    <div id="log" style="margin-top:10px"></div>
+  </section>
+</main>
+
+<script type="module">
+// Step 6 · The browser side, in three parts:
+//   1. AG-UI: send a message, then react to the events that stream back
+//   2. the chat and the event log
+//   3. A2UI: draw the card that arrives in shared state, and send its button clicks back
+
+import { HttpAgent } from "@ag-ui/client";
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- 1. AG-UI ----------
+
+// The official AG-UI client. One chat = one thread, so the agent remembers the conversation.
+const agent = new HttpAgent({ url: "/agent", threadId: crypto.randomUUID() });
+
+// What to do with each kind of event (the client calls these as events arrive).
+const subscriber = {
+  onEvent: ({ event }) => logEvent(event),                       // every event: the log on the right
+  onToolCallStartEvent: ({ event }) => { $("status").textContent = `🔧 ${event.toolCallName}…`; },
+  onMessagesChanged: ({ messages }) => drawMessages(messages),   // the reply, as it is written
+  onStateChanged: ({ state }) => drawCard(state.a2ui),           // the A2UI card arrives in shared state
+  onRunFinishedEvent: () => { $("status").textContent = ""; },
+  onRunErrorEvent: ({ event }) => { $("status").textContent = "Error: " + event.message; },
+};
+
+async function send(text) {
+  agent.addMessage({ id: crypto.randomUUID(), role: "user", content: text });
+  await agent.runAgent({}, subscriber); // POST a RunAgentInput to /agent, then read the SSE stream
+}
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = $("input").value.trim();
+  if (!text) return;
+  $("input").value = "";
+  send(text);
+});
+
+// ---------- 2. Chat and event log ----------
+
+function drawMessages(messages) {
+  const bubbles = messages
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content)
+    .map((m) => {
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${m.role}`;
+      const isClick = m.content.startsWith("A2UI action:"); // a button click, sent as a message (part 3)
+      bubble.textContent = isClick ? "▶ " + JSON.parse(m.content.slice("A2UI action:".length)).action.name : m.content;
+      return bubble;
+    });
+  $("chat").replaceChildren(...bubbles, $("surface") ?? document.createComment("no card yet")); // the card stays last
+}
+
+function logEvent(event) {
+  const { type, threadId, runId, ...rest } = event; // the ids are the same on every line: leave them out
+  const name = document.createElement("b");
+  name.textContent = type;
+  const line = document.createElement("div");
+  line.className = type.startsWith("STATE") ? "s" : "";
+  line.append(name, " " + JSON.stringify(rest).slice(0, 120));
+  $("log").append(line);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+// ---------- 3. A2UI: a tiny renderer for the basic catalog ----------
+
+const CATALOG = new Set(["Card", "Column", "Row", "Text", "Button"]); // the only parts this page draws
+
+function drawCard(messages) {
+  if (!messages) return;
+
+  // a. Apply the messages in order: components by id, then the data model.
+  const components = {};
+  let data = {};
+  for (const message of messages) {
+    message.updateComponents?.components.forEach((c) => { components[c.id] = c; });
+    if (message.updateDataModel) data = message.updateDataModel.value;
+  }
+
+  // b. {"@path": "/temp"} -> the value at /temp in the data model; anything else is used as it is.
+  const read = (value) => value?.["@path"]
+    ? value["@path"].split("/").filter(Boolean).reduce((node, key) => node?.[key], data)
+    : value;
+
+  // c. Draw one component, then its children, starting from "root".
+  const draw = (id) => {
+    const c = components[id];
+    if (!CATALOG.has(c.component)) { // not in the catalog: refused, never run
+      const refused = document.createElement("p");
+      refused.className = "refused";
+      refused.textContent = `Refused "${c.component}"`;
+      return refused;
+    }
+    const tag = { Button: "button", Text: "p" }[c.component] ?? "div";
+    const node = document.createElement(tag);
+    node.className = `${c.component} ${c.variant ?? ""}`; // the page's CSS decides the look
+    node.id = id;
+    if (c.component === "Text") node.textContent = read(c.text);
+    const children = c.children ?? (c.child ? [c.child] : []);
+    children.forEach((child) => node.append(draw(child)));
+    if (c.action) node.addEventListener("click", () => sendAction(id, c.action.event, read));
+    return node;
+  };
+
+  const surface = document.createElement("div");
+  surface.id = "surface";
+  surface.className = "surface";
+  surface.append(draw("root"));
+  $("surface")?.remove(); // replace the old card
+  $("chat").append(surface);
+}
+
+// d. A click goes back to the agent: the action's name, and its context read from the data model.
+function sendAction(componentId, event, read) {
+  const context = Object.fromEntries(Object.entries(event.context).map(([key, value]) => [key, read(value)]));
+  const action = { version: "1.0", action: { name: event.name, surfaceId: "weather", sourceComponentId: componentId, context } };
+  send("A2UI action: " + JSON.stringify(action));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+flowchart LR
+    s0["the app's state<br/>{}"] -- "STATE_DELTA<br/>add /last_roll = 4" --> s1["{last_roll: 4}"]
+    s1 -- "STATE_SNAPSHOT<br/>the whole state, at the end" --> s2["{last_roll: 4}<br/>surely in step"]

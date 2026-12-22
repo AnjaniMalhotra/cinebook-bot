@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Files waiting for approval before they are deleted (never pushed)
+_to_delete/
+
+# The local database (created on first run: python -m app.db reset gives a fresh cinema)
+cinebook.db
+
+# Zip copies made to share the project (git archive), never pushed
+*.zip

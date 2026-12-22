@@ -1,0 +1,10 @@
+flowchart TD
+    root["root · Card"] --> body["body · Column"]
+    body --> title["title · Text"]
+    body --> price["price · Text"]
+    body --> shot["shot · CheckBox"]
+    body --> btn["order_btn · Button<br/>action: place_order"]
+    btn --> label["order_label · Text 'Order'"]
+    title -. "@path /drink" .-> data[("data model<br/>drink: Cappuccino<br/>price: ₹180<br/>extra_shot: false")]
+    price -. "@path /price" .-> data
+    shot -. "@path /extra_shot" .-> data
