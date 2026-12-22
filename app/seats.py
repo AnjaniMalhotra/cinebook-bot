@@ -11,13 +11,14 @@ import random
 import sqlite3
 
 from app import db
-from app.cinema import ALL_SEATS, slot
+from app.cinema import ALL_SEATS, CONTESTED_SEAT, slot
 
 
 def _sold_before_we_opened(base_id: str) -> set[str]:
     """Made-up sales from other channels: more for some shows than others, the same every day."""
     rng = random.Random(base_id)
-    return set(rng.sample(ALL_SEATS, k=rng.randint(6, 38)))
+    order = rng.sample([s for s in ALL_SEATS if s != CONTESTED_SEAT], k=len(ALL_SEATS) - 1)
+    return set(order[:rng.randint(6, 38)])  # the contested seat always starts free (see tools.hold_seats)
 
 
 def taken_seats(show_id: str) -> set[str]:

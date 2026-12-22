@@ -1,7 +1,10 @@
-// The home page: a featured-movies banner, "Now showing" with genre filters
-// and search, and the light/dark theme switch. Book buttons open the booking
-// pages (pages.js).
+// The home page around the assistant: a featured-movies banner, "Now showing"
+// with genre filters and search, the chat open / minimise / clear, and the
+// light/dark theme switch. Book buttons open the booking pages (pages.js).
+// Nothing here is part of AG-UI or A2UI.
 
+import { ask, clearChat } from "./assistant.js";
+import "./bookings.js"; // My bookings, the seat-hold timer and ticket downloads (browser only)
 import { $, el, link } from "./dom.js";
 
 let movies = [];
@@ -138,6 +141,29 @@ async function loadMovies() {
     $("movies").textContent = "Couldn't load movies. Is the server running?";
   }
 }
+
+// ---------- Chat open / minimise (desktop: open on load; phones: closed on load) ----------
+
+export function openChat() {
+  document.body.classList.remove("chat-min");
+  document.body.classList.add("chat-open");
+}
+$("chat-launcher").addEventListener("click", openChat);
+$("chat-close").addEventListener("click", () => {
+  document.body.classList.remove("chat-open");
+  document.body.classList.add("chat-min");
+});
+$("chat-clear").addEventListener("click", clearChat);
+
+// Suggestion chips (data-ask) ask the assistant; My bookings buttons in the chat open the list there.
+// (The header's My bookings is a link to the full page, #/bookings.)
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-my-bookings]")) return openChat();
+  const button = event.target.closest("[data-ask]");
+  if (!button) return;
+  openChat();
+  ask(button.dataset.ask);
+});
 
 // ---------- Theme: follows the system until the visitor picks one ----------
 

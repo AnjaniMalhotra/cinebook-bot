@@ -1,26 +1,95 @@
-// My bookings and ticket downloads.
+// My bookings, the seat-hold timer, the "booking confirmed" card and ticket downloads.
 //
-// The list is remembered in this browser's localStorage (there are no user
-// accounts in this demo). Cancelling asks the server to put the seats back on
-// sale: POST /api/bookings/<reference>/cancel.
+// Browser-only UI, kept apart from the AG-UI and A2UI code on purpose. It watches
+// the shared "booking" state (view.js passes it in) and remembers confirmed
+// bookings in this browser's localStorage (there are no user accounts in this demo).
+// Cancelling asks the server to put the seats back on sale (POST /api/bookings/<ref>/cancel).
+// The 1-hour hold timer is browser-only: it doesn't release seats on the server.
 
-import { api, el, niceDate } from "./dom.js";
+import { $, api, el, niceDate } from "./dom.js";
 
+const HOLD_MINUTES = 60;           // "we hold your seats for 1 hour"
 const STORE = "cinebook-bookings"; // localStorage key
+let hold = null;                   // { key, movie, seats, endsAt } while seats wait for payment
+let ticking = null;
 
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) ?? []; } catch { return []; } };
 const save = (list) => { try { localStorage.setItem(STORE, JSON.stringify(list)); } catch { /* private mode */ } };
+const scrollThread = () => { $("thread").scrollTop = $("thread").scrollHeight; };
 
-/** Save a confirmed booking for My bookings: { reference, movie, date (YYYY-MM-DD), time, place, seats, snacks, offer, total }. */
+/** Save a confirmed booking for My bookings (once per reference):
+ *  { reference, movie, date (YYYY-MM-DD), time, place, seats, snacks, offer, total }. */
 export function remember(booking) {
-  save([{ ...booking, status: "confirmed" }, ...load()]);
+  const list = load();
+  if (!list.some((b) => b.reference === booking.reference)) save([{ ...booking, status: "confirmed" }, ...list]);
+}
+
+// ---------- Following the assistant's booking (view.js calls this on every state change) ----------
+
+export function trackBooking(booking) {
+  if (!booking) return;
+  if (["Add snacks", "Confirm payment"].includes(booking.stage) && booking.seats?.length) startHold(booking);
+  else if (booking.stage !== "Booked") stopHold();
+  if (booking.stage === "Booked" && booking.reference) confirmed(booking);
+  else $("booked").hidden = true;
+}
+
+function startHold(booking) {
+  const key = `${booking.show_id}:${booking.seats.join(",")}`;
+  if (hold?.key === key) return; // the same hold: keep its timer running
+  hold = { key, movie: booking.movie, seats: booking.seats, endsAt: Date.now() + HOLD_MINUTES * 60_000 };
+  clearInterval(ticking);
+  ticking = setInterval(tick, 1000);
+  tick();
+}
+
+function stopHold() {
+  hold = null;
+  clearInterval(ticking);
+  $("hold-timer").textContent = "";
+  $("confirm-yes").disabled = false;
+}
+
+function tick() {
+  if (!hold) return;
+  const left = Math.max(0, hold.endsAt - Date.now());
+  const mm = String(Math.floor(left / 60_000)).padStart(2, "0"), ss = String(Math.floor(left / 1000) % 60).padStart(2, "0");
+  const expired = left === 0;
+  $("hold-timer").textContent = expired
+    ? "⌛ Your hold has expired. Pick your seats again."
+    : `⏳ ${hold.seats.join(", ")} held for you for ${mm}:${ss}. Hurry, pay before the timer runs out!`;
+  $("hold-timer").classList.toggle("expired", expired);
+  $("confirm-yes").disabled = expired;
+  document.querySelectorAll(".hold-countdown").forEach((node) => { node.textContent = expired ? "expired" : `${mm}:${ss} left`; });
+  if (expired) clearInterval(ticking);
+}
+
+/** The assistant booked it: remember it and show the "Booking confirmed" card in the chat. */
+function confirmed(booking) {
+  stopHold();
+  const b = { reference: booking.reference, movie: booking.movie, date: booking.iso_date, time: booking.time,
+              place: booking.place, seats: booking.seats, snacks: booking.snacks ?? [], offer: booking.offer ?? "",
+              total: booking.total };
+  remember(b);
+  $("booked-text").textContent = `${b.movie} · ${niceDate(b.date)} · ${b.time} · Seats ${b.seats.join(", ")}. `
+    + `Your e-ticket ${b.reference} has been sent to your registered mobile number and email.`;
+  $("booked-download").onclick = () => downloadTicket(b);
+  $("booked").hidden = false;
+  scrollThread();
 }
 
 const showDay = (b) => new Date(b.date.length === 10 ? `${b.date}T00:00` : b.date);
 
-// ---------- My bookings (#/bookings) ----------
+// ---------- My bookings: the same list in the chat panel and on its own page (#/bookings) ----------
 
-/** Upcoming, past and cancelled bookings. `refresh` redraws the list after a cancellation. */
+function showMyBookings() {
+  $("my-bookings-list").replaceChildren(...bookingsList(showMyBookings));
+  $("my-bookings").hidden = false;
+  tick();
+  scrollThread();
+}
+
+/** On hold, upcoming, past and cancelled bookings. `refresh` redraws the list after a cancellation. */
 export function bookingsList(refresh) {
   const list = load();
   const today = new Date();
@@ -28,7 +97,14 @@ export function bookingsList(refresh) {
   const upcoming = list.filter((b) => b.status === "confirmed" && showDay(b) >= today);
   const past = list.filter((b) => b.status === "cancelled" || showDay(b) < today);
 
-  const parts = [el("p", "Upcoming", "mb-label")];
+  const parts = [];
+  if (hold && hold.endsAt > Date.now()) {
+    const row = el("div", undefined, "mb-item hold");
+    row.append(el("strong", `${hold.movie} · seats on hold`),
+      el("span", `Seats ${hold.seats.join(", ")} · finish paying with the assistant`, "muted"), el("span", "", "hold-countdown"));
+    parts.push(el("p", "On hold", "mb-label"), row);
+  }
+  parts.push(el("p", "Upcoming", "mb-label"));
   if (!upcoming.length) parts.push(el("p", "No upcoming bookings. Book a movie and it shows up here.", "muted"));
   upcoming.forEach((b) => parts.push(bookingRow(b, refresh)));
   if (past.length) {
@@ -66,6 +142,7 @@ function bookingRow(b, refresh) {
         return;
       }
       save(load().map((x) => (x.reference === b.reference ? { ...x, status: "cancelled" } : x)));
+      if ($("booked-text").textContent.includes(b.reference)) $("booked").hidden = true;
       refresh();
     };
     no.onclick = () => ask.remove();
@@ -108,3 +185,23 @@ export function downloadTicket(b) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 }
+
+// ---------- Opening My bookings in the chat: a button, a chip, or just asking ----------
+
+const ABOUT_BOOKINGS = /\b(my (bookings?|tickets?|orders?)|upcoming (bookings?|shows?|tickets?)|booking history|cancel (my |a |the )?(booking|ticket)s?|cancellation)\b/i;
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-my-bookings]")) showMyBookings();
+});
+$("my-bookings-close").addEventListener("click", () => { $("my-bookings").hidden = true; });
+
+// Questions about bookings are answered here, in the browser (no model request).
+// Runs before assistant.js's submit handler, and stops it for these messages only.
+document.addEventListener("submit", (event) => {
+  const input = $("prompt");
+  if (event.target.id !== "composer" || !ABOUT_BOOKINGS.test(input.value)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  input.value = "";
+  showMyBookings();
+}, true);

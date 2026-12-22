@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" font-family="DM Sans, Segoe UI, system-ui, sans-serif" font-size="13">
+  <rect width="880" height="260" rx="14" fill="#120f1c"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#a59cc0"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="40" width="250" height="180" rx="12" fill="#1d1830" stroke="#352d52"/>
+  <text x="38" y="68" font-weight="700" fill="#ffbf4d">Browser · web/</text>
+  <text x="38" y="96" fill="#f1edf9">home page + assistant</text>
+  <text x="38" y="118" fill="#f1edf9">assistant.js · @ag-ui/client</text>
+  <text x="38" y="140" fill="#f1edf9">a2ui.js · showtimes, seats, ticket</text>
+  <text x="38" y="162" fill="#f1edf9">booking panel (shared state)</text>
+  <text x="38" y="184" fill="#f1edf9">payment card (browser-side tool)</text>
+
+  <rect x="460" y="40" width="400" height="180" rx="12" fill="#1d1830" stroke="#352d52"/>
+  <text x="478" y="68" font-weight="700" fill="#ffbf4d">Server · app/</text>
+  <text x="478" y="96" fill="#f1edf9">server.py · ag-ui-adk, POST /agent</text>
+  <text x="478" y="118" fill="#f1edf9">agent.py · ADK LlmAgent (Gemini)</text>
+  <text x="478" y="140" fill="#f1edf9">tools.py · showtimes, seats, hold, book</text>
+  <text x="478" y="162" fill="#f1edf9">ui.py, seatmap.py · A2UI + validator</text>
+  <text x="478" y="184" fill="#f1edf9">guards.py · no booking without payment</text>
+
+  <line x1="276" y1="100" x2="452" y2="100" stroke="#a59cc0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="288" y="90" fill="#5cc8ff" font-weight="600">AG-UI run: ask, click, pay</text>
+  <line x1="452" y1="156" x2="276" y2="156" stroke="#a59cc0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="288" y="178" fill="#d08cff" font-weight="600">AG-UI events (SSE)</text>
+  <text x="288" y="196" fill="#a59cc0">text · tools · STATE_DELTA (A2UI)</text>
+</svg>

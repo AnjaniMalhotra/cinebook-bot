@@ -1,4 +1,4 @@
-"""The booking site's JSON API.
+"""The booking pages' JSON API: plain JSON, no agent, no model requests.
 
     GET  /api/movies                    now showing, for the home page
     GET  /api/movies/{id}/shows?day=0   one movie's shows on a day, with free seats
@@ -8,8 +8,9 @@
     POST /api/book                      book it
     POST /api/bookings/{ref}/cancel     cancel it: its seats go back on sale
 
-Movies, shows and seats come from the database through app/cinema.py, and every price
-from extras.bill(): the browser only shows what the server works out.
+Movies, shows and seats come from the database (app/cinema.py, app/seats.py), and every
+price from extras.bill(): the browser only shows what the server works out. The assistant's
+tools use the same database and the same bill(), so a seat booked here is sold in its seat map too.
 """
 
 from __future__ import annotations

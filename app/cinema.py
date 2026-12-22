@@ -14,6 +14,7 @@ from app import db
 
 ROWS = "ABCDEF"
 SEATS_PER_ROW = 8
+CONTESTED_SEAT = "D5"  # an aisle seat another customer buys while you choose (see tools.hold_seats)
 DAYS = 5  # bookable days: today (day 0) and the next four
 ALL_SEATS = [f"{row}{n}" for row in ROWS for n in range(1, SEATS_PER_ROW + 1)]
 
@@ -93,9 +94,23 @@ def get_show(show_id: str) -> Show | None:
     return _show(row, int(day or 0)) if row else None
 
 
-def find_shows(movie_id: str, day: int = 0) -> list[Show]:
-    """A movie's shows on one day, earliest first."""
+def find_movie(name: str) -> Movie | None:
+    """Match a movie by id or by (part of) its title."""
+    key = name.strip().lower()
+    return get_movie(key) or next((m for m in list_movies() if key in m.title.lower()), None)
+
+
+def find_movies(name: str = "", genre: str | None = None) -> list[Movie]:
+    """One movie by name or, when no name is given, every movie in a genre ("comedy", "Horror"...)."""
+    if name.strip():
+        return [m for m in [find_movie(name)] if m]
+    return [m for m in list_movies() if genre and m.genre.lower() == genre.strip().lower()]
+
+
+def find_shows(movie_id: str, after: str | None = None, day: int = 0) -> list[Show]:
+    """A movie's shows on one day, earliest first; optionally only those starting at or after HH:MM."""
     with db.connect() as con:
-        rows = con.execute("SELECT * FROM shows WHERE movie_id = ? ORDER BY time", (movie_id,)).fetchall()
+        rows = con.execute("SELECT * FROM shows WHERE movie_id = ? AND time >= ? ORDER BY time",
+                           (movie_id, after or "00:00")).fetchall()
     return [_show(row, day) for row in rows]
 

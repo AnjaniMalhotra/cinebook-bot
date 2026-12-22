@@ -13,6 +13,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Poppins:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <!-- The official AG-UI client, pinned. No build step needed. -->
+  <script type="importmap">
+    { "imports": { "@ag-ui/client": "https://esm.sh/@ag-ui/client@1.0.4" } }
+  </script>
   <script type="module" src="home.js"></script>
   <script type="module" src="pages.js"></script>
 </head>
@@ -68,10 +73,92 @@
 
       <footer class="footer">
         <span class="logo small">Cine<b>Book</b></span>
-        <span>A demo cinema booking site. Cinemas, shows and prices are made up.</span>
+        <span>A demo business for teaching AG-UI and A2UI. Cinemas, shows and prices are made up.</span>
       </footer>
     </main>
+
+    <!-- The booking assistant: docked on the right (a full-screen chat on phones) -->
+    <aside id="assistant" class="dock" aria-label="CineBook Assistant">
+      <section class="chat">
+        <header class="chat-head">
+          <span class="bot-avatar" aria-hidden="true"></span>
+          <div>
+            <strong>CineBook Assistant</strong>
+            <span class="status"><i></i><span class="online">Online</span><span class="thinking">Working on it…</span></span>
+          </div>
+          <button class="mb-open" type="button" data-my-bookings>🎟 My bookings</button>
+          <button id="chat-clear" class="chat-btn" type="button" title="Clear chat and start over" aria-label="Clear chat">↺</button>
+          <button id="chat-close" class="chat-btn" type="button" title="Minimise" aria-label="Minimise chat">–</button>
+        </header>
+
+        <aside id="booking" class="booking" aria-live="polite"></aside>
+
+        <div id="thread" class="thread">
+          <div class="msg assistant">Namaste! 🎬 Tell me what you'd like to watch, today or later this week. I'll find shows, help you pick seats and book your tickets.</div>
+          <div class="suggestions" aria-label="Try asking">
+            <button class="chip" data-ask="2 tickets for Ramayana tonight after 7 pm">🏹 2 for Ramayana after 7 pm</button>
+            <button class="chip" data-ask="3 seats for Yeh Prem Mol Liya">💞 3 for Yeh Prem Mol Liya</button>
+            <button class="chip" data-ask="A comedy tonight after 7 pm, 2 seats">😂 A comedy tonight after 7</button>
+            <button class="chip" data-ask="4 seats together for Ramayana tomorrow">👨‍👩‍👧‍👦 4 together for Ramayana</button>
+            <button class="chip" data-ask="2 tickets for Avengers: Doomsday tomorrow">🛡 2 for Avengers tomorrow</button>
+            <button class="chip" data-my-bookings>🎟 My bookings</button>
+          </div>
+          <ol id="messages" class="messages" aria-live="polite"></ol>
+
+          <!-- The assistant's latest A2UI screen, drawn as a chat card -->
+          <div id="surface" class="screen" hidden>
+            <div class="screen-head">
+              <span class="screen-title"></span>
+              <button id="expand-seats" class="expand" type="button">⤢ Expand seat map</button>
+            </div>
+            <div id="surface-body"></div>
+          </div>
+
+          <!-- After Pay now: confirmation, download, my bookings (web/bookings.js) -->
+          <div id="booked" class="booked" hidden>
+            <p class="booked-title">🎉 Booking confirmed!</p>
+            <p id="booked-text"></p>
+            <div class="row"><button id="booked-download" class="btn primary" type="button">⬇ Download ticket</button>
+              <button class="btn ghost" type="button" data-my-bookings>🎟 My bookings</button></div>
+          </div>
+
+          <!-- My bookings: upcoming, on hold, cancelled (web/bookings.js, kept in this browser) -->
+          <div id="my-bookings" class="my-bookings" hidden>
+            <div class="mb-head"><strong>🎟 My bookings</strong><button id="my-bookings-close" class="mb-btn" type="button" aria-label="Close">✕</button></div>
+            <div id="my-bookings-list"></div>
+          </div>
+
+          <div id="confirm" class="confirm" hidden>
+            <p class="waiting"><i></i>The assistant is waiting for you</p>
+            <p class="eyebrow">Confirm payment</p>
+            <p class="amount" id="confirm-total"></p>
+            <p id="confirm-summary" class="muted"></p>
+            <div id="confirm-breakdown"></div>
+            <p id="hold-timer" class="hold-timer" aria-live="polite"></p>
+            <div class="row"><button id="confirm-yes" class="btn primary">Pay now</button><button id="confirm-no" class="btn ghost">Cancel</button></div>
+          </div>
+
+          <ul id="activity" class="activity" aria-live="polite"></ul>
+          <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <form id="composer" class="composer">
+          <label for="prompt" class="sr-only">Message</label>
+          <input id="prompt" autocomplete="off" placeholder="Ask for a movie, a time, how many seats…" required>
+          <button type="submit" class="send" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.5 20 4l-7.5 17-2.2-7.3z" fill="currentColor"/></svg>
+          </button>
+        </form>
+        <details class="log">
+          <summary>Under the hood · AG-UI events <span id="event-count" class="count">0</span></summary>
+          <ol id="event-log"></ol>
+        </details>
+      </section>
+    </aside>
   </div>
+
+  <button id="chat-launcher" class="launcher" type="button"><span class="bot-avatar" aria-hidden="true"></span>Book with the assistant</button>
 
   <!-- How many seats? Asked by the booking pages (pages.js) -->
   <dialog id="party-dialog" class="party-dialog" aria-labelledby="party-title">
@@ -86,6 +173,18 @@
     <div id="party-quick" class="party-quick"><button type="button">1</button><button type="button">2</button><button type="button">3</button>
       <button type="button">4</button><button type="button">5</button><button type="button">6</button></div>
     <button id="party-go" class="btn primary party-go" type="button">Select 2 seats</button>
+  </dialog>
+
+  <!-- The assistant's seat map, popped out of the chat for easier picking -->
+  <dialog id="seat-dialog" class="seat-dialog" aria-labelledby="seat-dialog-title">
+    <header>
+      <div><p class="eyebrow">Pick your seats</p><h2 id="seat-dialog-title">Seat map</h2></div>
+      <button id="seat-dialog-close" class="icon-btn" type="button" aria-label="Back to chat">✕</button>
+    </header>
+    <div id="seat-dialog-body" class="seat-dialog-body"></div>
+    <ul class="legend" aria-label="Seat legend">
+      <li><i class="free"></i>Available</li><li><i class="picked"></i>Selected</li><li><i class="sold"></i>Sold</li>
+    </ul>
   </dialog>
 </body>
 </html>
