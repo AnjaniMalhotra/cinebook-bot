@@ -1,4 +1,4 @@
-"""Movies and shows: CineBook's catalogue, read from the database (app/db.py).
+"""Step 2 · Movies and shows: CineBook's catalogue, read from the database (app/db.py).
 
 The catalogue comes from movies.json (see db.sync). Which seats are sold is in app/seats.py.
 In a real business the catalogue would come from the cinema chain's systems.

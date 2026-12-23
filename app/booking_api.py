@@ -1,4 +1,4 @@
-"""The booking site's JSON API.
+"""Step 6 · The booking site's JSON API.
 
     GET  /api/movies                    now showing, for the home page
     GET  /api/movies/{id}/shows?day=0   one movie's shows on a day, with free seats

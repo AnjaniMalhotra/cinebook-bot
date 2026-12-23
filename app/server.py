@@ -1,4 +1,4 @@
-"""One FastAPI app: the booking API and the website.
+"""Step 7 · One FastAPI app: the booking API and the website.
 
     /api/...           the booking site's JSON API (booking_api.py)
     GET  /healthz      health check (Cloud Run)

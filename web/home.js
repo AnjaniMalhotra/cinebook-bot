@@ -1,4 +1,4 @@
-// The home page: a featured-movies banner, "Now showing" with genre filters
+// Step 4 · The home page: a featured-movies banner, "Now showing" with genre filters
 // and search, and the light/dark theme switch. Book buttons open the booking
 // pages (pages.js).
 

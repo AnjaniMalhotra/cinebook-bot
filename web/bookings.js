@@ -1,4 +1,4 @@
-// My bookings and ticket downloads.
+// Step 3 · My bookings and ticket downloads.
 //
 // The list is remembered in this browser's localStorage (there are no user
 // accounts in this demo). Cancelling asks the server to put the seats back on

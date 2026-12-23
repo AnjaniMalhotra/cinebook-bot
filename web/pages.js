@@ -1,4 +1,4 @@
-// The booking pages: pick a movie, a show, seats, snacks, then pay.
+// Step 2 · The booking pages: pick a movie, a show, seats, snacks, then pay.
 //   #/movie/<id>             movie details and "Book tickets"
 //   #/movie/<id>/shows/<day> date strip and every cinema's showtimes
 //   #/show/<show id>         "How many seats?", then the seat map and a Pay bar

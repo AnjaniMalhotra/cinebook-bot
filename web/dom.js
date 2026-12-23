@@ -1,4 +1,4 @@
-// Small helpers shared by the site's scripts: building elements, formatting, calling the API.
+// Step 1 · Small helpers shared by the site's scripts: building elements, formatting, calling the API.
 
 export const $ = (id) => document.getElementById(id);
 
