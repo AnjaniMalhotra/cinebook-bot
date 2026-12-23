@@ -1,0 +1,91 @@
+/* Shared look for the demo videos: a white 1920x1080 stage, agent on the left, app on the right. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #fff; overflow: hidden; }
+body { font-family: "Segoe UI", system-ui, sans-serif; color: #1d1b2e; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #fff;
+         transform-origin: 0 0; overflow: hidden; }
+.fx { opacity: 0; }                       /* hidden until the timeline shows it */
+.abs { position: absolute; }
+.mono { font-family: Consolas, "Cascadia Mono", monospace; }
+
+/* header: step chip + title, notebook cell on the right */
+.head { position: absolute; left: 60px; top: 38px; display: flex; align-items: center; gap: 20px; }
+.chip { background: #efeaff; color: #5b3fd6; font-weight: 700; font-size: 22px; padding: 6px 18px; border-radius: 999px; }
+.htitle { font-size: 46px; font-weight: 800; letter-spacing: -.5px; }
+.cellref { position: absolute; right: 60px; top: 50px; font: 20px Consolas, monospace; color: #8a86a3; }
+
+/* the two sides */
+.badge { position: absolute; height: 80px; border-radius: 18px; display: flex; align-items: center; gap: 16px;
+         padding: 0 24px; font-size: 28px; font-weight: 700; }
+.badge small { font-size: 19px; font-weight: 500; color: #6b6785; }
+.badge .ico { font-size: 40px; }
+.b-agent { background: #fff4e6; border: 2px solid #ffc078; }
+.b-app { background: #e7f5ff; border: 2px solid #74c0fc; }
+.b-server { background: #ebfbee; border: 2px solid #8ce99a; }
+
+/* code panel */
+.code { position: absolute; background: #f8f9fc; border: 2px solid #e3e5ee; border-radius: 18px; padding: 20px 26px;
+        font: 19px/29px Consolas, monospace; color: #2b2840; white-space: pre; overflow: hidden; }
+.code .ln { opacity: 0; }
+.code .ttl { font: 600 16px "Segoe UI"; color: #8a86a3; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.k { color: #7048e8; } .s { color: #2b8a3e; } .n { color: #c2255c; } .c { color: #9a96b0; }
+.p { color: #b35c00; background: #fff0c2; border-radius: 5px; }
+.bad { color: #e03131; background: #ffe3e3; border-radius: 5px; }
+.ok { color: #2b8a3e; font-weight: 700; }
+
+/* wire + packets */
+.wire { position: absolute; height: 4px; background: repeating-linear-gradient(90deg, #c9c5dd 0 10px, transparent 10px 18px); }
+.packet { position: absolute; left: 0; padding: 9px 16px; border-radius: 12px; font: 600 18px Consolas, monospace;
+          white-space: nowrap; color: #fff; background: #7048e8; box-shadow: 0 8px 22px rgba(112, 72, 232, .35); z-index: 20; }
+.packet.green { background: #2f9e44; box-shadow: 0 8px 22px rgba(47, 158, 68, .35); }
+.packet.orange { background: #f08c00; box-shadow: 0 8px 22px rgba(240, 140, 0, .35); }
+.packet.blue { background: #1c7ed6; box-shadow: 0 8px 22px rgba(28, 126, 214, .35); }
+.packet.red { background: #e03131; box-shadow: 0 8px 22px rgba(224, 49, 49, .4); }
+
+/* the browser window */
+.win { position: absolute; border: 2px solid #d0d4e4; border-radius: 18px; overflow: hidden; background: #fff;
+       box-shadow: 0 10px 30px rgba(30, 20, 80, .08); }
+.win .bar { height: 42px; background: #f1f3f9; border-bottom: 1px solid #e3e5ee; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+.dot { width: 13px; height: 13px; border-radius: 50%; }
+.url { margin-left: 16px; font-size: 16px; color: #8a86a3; background: #fff; border-radius: 8px; padding: 3px 14px; }
+
+/* A2UI surface and parts */
+.surface { position: absolute; border: 3px dashed #a68bff; border-radius: 14px; background: #faf8ff; }
+.surface .tag { position: absolute; top: -17px; left: 18px; background: #7048e8; color: #fff; font: 600 16px Consolas, monospace;
+                padding: 3px 10px; border-radius: 8px; }
+.card { position: absolute; border: 2px solid #a68bff; border-radius: 16px; background: #fff; }
+.slot { position: absolute; border: 2px dashed #f08c00; background: #fff8e6; color: #b35c00; border-radius: 8px;
+        font: 600 18px Consolas, monospace; padding: 5px 12px; white-space: nowrap; }
+.btn { position: absolute; background: #7048e8; color: #fff; font-size: 22px; font-weight: 600; border-radius: 10px; padding: 7px 24px; }
+.box { position: absolute; width: 28px; height: 28px; border: 2px solid #7048e8; border-radius: 7px; background: #fff; }
+.tick { position: absolute; width: 28px; height: 28px; border-radius: 7px; background: #7048e8; color: #fff;
+        font: 700 20px/28px "Segoe UI"; text-align: center; }
+
+/* data model box */
+.dm { position: absolute; border: 2px solid #8ce99a; background: #ebfbee; border-radius: 18px; }
+.dm .ttl { position: absolute; left: 24px; top: 12px; font: 600 16px "Segoe UI"; color: #2b8a3e; letter-spacing: 1px; text-transform: uppercase; }
+.row { position: absolute; font: 21px Consolas, monospace; white-space: nowrap; }
+
+/* caption bar */
+.cap { position: absolute; left: 60px; top: 958px; width: 1800px; height: 86px; display: flex; align-items: center;
+       font-size: 30px; padding: 0 30px; background: #f8f6ff; border-left: 8px solid #7048e8; border-radius: 12px; }
+.cap b { color: #5b3fd6; }
+.cap code { font: 600 27px Consolas, monospace; color: #b35c00; }
+
+/* chips that fly between places */
+.fly { position: absolute; left: 0; top: 0; padding: 4px 12px; border-radius: 10px; background: #fff3bf; border: 2px solid #f08c00;
+       font: 600 19px Consolas, monospace; color: #b35c00; white-space: nowrap; z-index: 30; }
+
+/* title and recap pages */
+.cover { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 26px; z-index: 50; }
+.cover .kicker { font-size: 26px; font-weight: 700; color: #7048e8; letter-spacing: 3px; text-transform: uppercase; }
+.cover h1 { font-size: 84px; font-weight: 800; letter-spacing: -1.5px; }
+.cover p { font-size: 34px; color: #6b6785; }
+.recap { display: grid; grid-template-columns: 300px 1000px; gap: 18px 30px; font-size: 32px; align-items: center; }
+.recap .term { font: 700 30px Consolas, monospace; color: #5b3fd6; text-align: right; }
+
+/* mouse pointer */
+.cursor { position: absolute; left: 0; top: 0; width: 44px; height: 44px; z-index: 60; }
+.ripple { position: absolute; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #7048e8; z-index: 59; }
+.note { position: absolute; font-size: 22px; font-weight: 600; padding: 8px 16px; border-radius: 12px; white-space: nowrap; }

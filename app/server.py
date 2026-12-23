@@ -1,4 +1,4 @@
-"""One FastAPI app: the AG-UI endpoint, the booking API and the website.
+"""Step 13 · One FastAPI app: the AG-UI endpoint, the booking API and the website.
 
     POST /agent        AG-UI: takes a RunAgentInput, streams events (SSE)
     /api/...           the booking pages' JSON API (booking_api.py): same seats as the assistant

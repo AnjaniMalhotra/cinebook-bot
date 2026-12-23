@@ -1,4 +1,4 @@
-"""The agent's tools for finding a show and holding seats. (Add-ons and booking: checkout.py.)
+"""Step 10 · The agent's tools for finding a show and holding seats. (Add-ons and booking: checkout.py.)
 
 Each tool returns a short result for the model AND writes session state.
 ag-ui-adk streams every state change to the browser as a STATE_DELTA event.

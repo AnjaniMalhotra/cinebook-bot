@@ -1,4 +1,4 @@
-// A small A2UI v1.0 renderer for the components CineBook uses.
+// Step 5 · A small A2UI v1.0 renderer for the components CineBook uses.
 //
 // The agent sends a flat list of components (each with an id) and a separate
 // data model. This file rebuilds the tree from "root" and draws it with plain

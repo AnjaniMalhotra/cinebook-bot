@@ -1,10 +1,8 @@
-"""Plumbing for the notebooks, so each cell can focus on one idea. Not part of any app.
+"""Stand-ins for the notebooks. The weather app (weather_app/) does not use this file.
 
-    serve(agent)               put an ADK agent behind an AG-UI endpoint, inside the notebook
-    run(client, text)          one AG-UI run: send a RunAgentInput, return the streamed events
-    show(events)               print the events as a readable table
-    state_from(events)         rebuild the shared state from STATE_SNAPSHOT / STATE_DELTA events
-    preview(messages)          draw A2UI messages as HTML in the notebook
+A real AG-UI app has three parts: a server, the agent, and a browser. A notebook only runs Python
+cells: no server is running and no browser is listening. These helpers play those two missing parts
+(serve = the server; run, show, state_from, preview = the browser), so students read only the agent.
 """
 
 from __future__ import annotations
@@ -22,33 +20,37 @@ from fastapi.testclient import TestClient  # noqa: E402
 from IPython.display import HTML  # noqa: E402
 
 
+# serve: stands in for the server (server.py). Wraps the agent in the AG-UI endpoint, in memory, no uvicorn.
 def serve(agent) -> TestClient:
-    """The same three lines a real server uses, but the 'server' lives in this notebook."""
-    app = FastAPI()
+    """Give it an agent, get back a client to send messages to. Like weather_app/server.py, no port."""
+    app = FastAPI()                                     # an empty web app
     add_adk_fastapi_endpoint(app, ADKAgent(adk_agent=agent, app_name="notebook", user_id="student",
                                            use_in_memory_services=True, use_thread_id_as_session_id=True), path="/agent")
-    return TestClient(app)
+    return TestClient(app)                              # talks to the app in memory, no uvicorn needed
 
 
+# run: stands in for the browser sending a message. POSTs to /agent and collects the event stream.
 def run(client: TestClient, text: str, thread_id: str = "thread-1") -> list[dict]:
-    """POST one RunAgentInput to /agent and read the Server-Sent Events that come back."""
+    """Give it the client and your text, get back every streamed event: RUN_STARTED ... RUN_FINISHED."""
     body = {"threadId": thread_id, "runId": str(uuid.uuid4()), "state": {}, "tools": [], "context": [],
             "forwardedProps": {}, "messages": [{"id": str(uuid.uuid4()), "role": "user", "content": text}]}
     response = client.post("/agent", json=body, headers={"Accept": "text/event-stream"})
-    response.raise_for_status()
-    return [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
+    response.raise_for_status()                         # stop here if the server answered with an error
+    return [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]  # SSE
 
 
+# show: stands in for the browser's event log. Prints each event on one readable line.
 def show(events: list[dict], width: int = 80) -> None:
-    """One line per event: number, type, then its interesting fields."""
+    """One line per event: number, type, useful fields (ids hidden), cut to `width` characters."""
     for n, event in enumerate(events, 1):
         rest = {k: v for k, v in event.items() if k not in ("type", "threadId", "runId", "timestamp")}
         text = json.dumps(rest, ensure_ascii=False)
         print(f"{n:>2}  {event['type']:<22} {text[:width] + ('…' if len(text) > width else '')}")
 
 
+# _set: a small tool for state_from and preview. Puts one value at a path inside a dict.
 def _set(data: dict, path: str, value) -> dict:
-    """Put a value at a path like "/week/2" (the path "/" replaces everything)."""
+    """The path looks like "/week/2"; the path "/" means "replace everything"."""
     *parents, last = [p for p in path.split("/") if p] or [None]
     if last is None:
         return value
@@ -59,8 +61,9 @@ def _set(data: dict, path: str, value) -> dict:
     return data
 
 
+# state_from: stands in for the browser's STATE_SNAPSHOT/STATE_DELTA handling. Rebuilds the shared state.
 def state_from(events: list[dict]) -> dict:
-    """What a client does: start from the snapshot, then apply each JSON Patch in order."""
+    """A STATE_SNAPSHOT gives the whole state, a STATE_DELTA changes one part; returns the final state."""
     state: dict = {}
     for event in events:
         if event["type"] == "STATE_SNAPSHOT":
@@ -70,8 +73,9 @@ def state_from(events: list[dict]) -> dict:
     return state
 
 
+# preview: stands in for the browser's A2UI renderer. Draws the A2UI JSON as a small HTML card.
 def preview(messages: list[dict]) -> HTML:
-    """A tiny A2UI renderer: apply the messages in order, then draw the tree from "root"."""
+    """Keeps the components (by id) and the data model, then draws HTML starting from id "root"."""
     components, data = {}, {}
     for msg in messages:
         for c in msg.get("updateComponents", {}).get("components", []):

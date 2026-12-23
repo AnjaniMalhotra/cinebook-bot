@@ -1,4 +1,4 @@
-// The home page around the assistant: a featured-movies banner, "Now showing"
+// Step 4 · The home page around the assistant: a featured-movies banner, "Now showing"
 // with genre filters and search, the chat open / minimise / clear, and the
 // light/dark theme switch. Book buttons open the booking pages (pages.js).
 // Nothing here is part of AG-UI or A2UI.

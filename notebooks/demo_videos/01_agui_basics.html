@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!-- Demo video for notebook 01 (AG-UI basics). Open in a browser to watch it play (click to replay),
+     or record it: node render.js 01_agui_basics.html 01_agui_basics.mp4 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notebook 01 · AG-UI basics, step by step</title>
+<link rel="stylesheet" href="engine.css">
+<style>
+  .packet.grey { background: #868e96; box-shadow: none; }
+  .logrow { position: absolute; left: 0; width: 410px; height: 26px; display: flex; align-items: center; gap: 8px;
+            font: 14.5px Consolas, monospace; white-space: nowrap; overflow: hidden; }
+  .logrow .d { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .logrow .ty { font-weight: 700; }
+  .logrow .de { color: #6b6785; overflow: hidden; text-overflow: ellipsis; }
+  .bub { position: absolute; padding: 9px 16px; border-radius: 16px; font-size: 21px; white-space: nowrap; }
+  .bub.user { background: #1c7ed6; color: #fff; border-bottom-right-radius: 4px; }
+  .bub.bot { background: #f1f3f5; color: #1d1b2e; border-bottom-left-radius: 4px; min-width: 60px; min-height: 46px; }
+  .status { position: absolute; font-size: 17px; font-weight: 600; padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
+  .toolcard { position: absolute; padding: 8px 14px; border-radius: 12px; background: #fff4e6; border: 2px solid #ffc078;
+              font: 600 18px Consolas, monospace; color: #b35c00; white-space: nowrap; }
+  .stack { position: absolute; left: 60px; width: 700px; height: 52px; border-radius: 14px; display: flex; align-items: center;
+           gap: 14px; padding: 0 20px; font-size: 21px; font-weight: 600; background: #fff; border: 2px solid #e3e5ee; }
+  .stack small { font-weight: 400; color: #6b6785; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="engine.js"></script>
+<script>
+// ---------- the fixed layout: the agent (server) on the left, the web page on the right ----------
+const CODE = [60, 250, 700, 690];
+const WIRE_Y = 480, FROM = 700, TO = 1080;
+const COLORS = { life: "#7048e8", text: "#1c7ed6", tool: "#f08c00", state: "#2f9e44", other: "#868e96" };
+const PCLASS = { life: "", text: "blue", tool: "orange", state: "green", other: "grey" };
+
+const layout = [
+  make(`<div class="badge b-agent fx" style="left:60px;top:150px;width:700px"><span class="ico">🤖</span>
+        <div>Agent<br><small>runs on the server · sends events</small></div></div>`),
+  make(`<div class="badge b-app fx" style="left:1020px;top:150px;width:840px"><span class="ico">🖥️</span>
+        <div>Web page<br><small>listens · shows each event as it arrives</small></div></div>`),
+  make(`<div class="wire fx" style="left:770px;top:${WIRE_Y + 20}px;width:240px"></div>`),
+  make(`<div class="abs fx" style="left:770px;top:${WIRE_Y - 36}px;width:240px;text-align:center;font-size:17px;color:#8a86a3">AG-UI events</div>`),
+];
+const win = make(`<div class="win fx" style="left:1020px;top:250px;width:840px;height:490px">
+  <div class="bar"><span class="dot" style="background:#ff6b6b"></span><span class="dot" style="background:#ffd43b"></span>
+  <span class="dot" style="background:#69db7c"></span><span class="url">dice app · chat</span></div></div>`);
+const chat = make(`<div class="abs" style="left:0;top:42px;width:410px;height:446px"></div>`, win);
+const logBox = make(`<div class="abs" style="left:412px;top:42px;width:428px;height:446px;background:#fbfbfd;border-left:1px solid #e3e5ee;padding:10px 0 0 14px">
+  <div style="font:600 14px 'Segoe UI';color:#8a86a3;letter-spacing:1px">EVENT LOG</div></div>`, win);
+const input = make(`<div class="abs" style="left:14px;top:392px;width:382px;height:44px;border:2px solid #e3e5ee;border-radius:12px;background:#fff"></div>`, chat);
+const sendBtn = make(`<div class="abs" style="right:6px;top:5px;width:30px;height:30px;border-radius:8px;background:#1c7ed6;color:#fff;text-align:center;font:700 18px/30px 'Segoe UI'">➤</div>`, input);
+
+const stateBox = make(`<div class="dm fx" style="left:1020px;top:758px;width:840px;height:182px"><div class="ttl">shared state · the page's copy</div></div>`);
+const stRow = (top, text) => make(`<div class="row fx" style="left:28px;top:${top}px;padding:1px 8px;border-radius:8px">${text}</div>`, stateBox);
+
+// helpers for this video
+const at = (el, html) => make(html, el);
+function logRow(i, type, detail, fam, t, tHide) {
+  const row = at(logBox, `<div class="logrow fx" style="top:${36 + i * 28}px;left:14px"><span class="d" style="background:${COLORS[fam]}"></span>
+    <span class="ty" style="color:${COLORS[fam]}">${type}</span><span class="de">${detail}</span></div>`);
+  show(row, t, 0.3, 6); if (tHide) hide(row, tHide);
+  return row;
+}
+function event(i, type, detail, fam, t, tHide, label) {     // one event: flies across, then lands in the log
+  packet(label || type, t, WIRE_Y, FROM, TO, PCLASS[fam], 0.9);
+  return logRow(i, type, detail, fam, t + 0.75, tHide);
+}
+function typeInto(text, t, d) {                             // letters appear one by one in the input box
+  const el = at(input, `<div class="abs fx" style="left:12px;top:7px;font-size:20px;white-space:nowrap">${text}</div>`);
+  A(el, [{ opacity: 1, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)" }], t, d, "steps(" + text.length + ")");
+  return el;
+}
+
+// ---------- 0. title ----------
+const cover = make(`<div class="cover"><div class="kicker">Notebook 01 · step by step</div><h1>AG-UI basics</h1>
+  <p>The agent sends small <b>events</b>. The page shows each one <b>as it happens</b>.</p></div>`);
+hide(cover, 4.2, 0.6);
+layout.forEach((el, i) => show(el, 4.4 + i * 0.12));
+show(win, 4.8);
+
+// ---------- 1. an event is a small JSON object ----------
+scene({ t0: 5, t1: 19, chip: "§1", title: "An event is a small JSON object", cell: "code cell 1 of 9",
+  caption: "Every event has a <b>type</b>. The agent sends them one by one, as things happen: start, reply pieces, finish." });
+code(CODE, "events, built by hand", ["events = [", "  RunStartedEvent(...),          # I've started",
+  "  TextMessageStartEvent(...),    # a reply is coming", `  TextMessageContentEvent(delta="Hello "),`,
+  `  TextMessageContentEvent(delta="there!"),`, "  TextMessageEndEvent(...),      # reply complete",
+  "  RunFinishedEvent(...),         # I'm done", "]", "", "# each one becomes a small JSON object:",
+  `{"type": "RUN_STARTED", "runId": "r-1"}`, `{"type": "TEXT_MESSAGE_CONTENT",`, ` "delta": "Hello "}`], 5.5, 18.6, 0.1);
+const s1 = [
+  event(0, "RUN_STARTED", "runId r-1", "life", 8.2, 19),
+  event(1, "TEXT_MESSAGE_START", "role assistant", "text", 9.6, 19),
+  event(2, "TEXT_MESSAGE_CONTENT", `"Hello "`, "text", 11.0, 19, `CONTENT "Hello "`),
+  event(3, "TEXT_MESSAGE_CONTENT", `"there!"`, "text", 12.4, 19, `CONTENT "there!"`),
+  event(4, "TEXT_MESSAGE_END", "", "text", 13.8, 19),
+  event(5, "RUN_FINISHED", "runId r-1", "life", 15.2, 19),
+];
+const working1 = at(chat, `<div class="status fx" style="left:16px;top:16px;background:#efeaff;color:#5b3fd6">● working…</div>`);
+const done1 = at(chat, `<div class="status fx" style="left:16px;top:16px;background:#ebfbee;color:#2b8a3e">✓ done</div>`);
+const bub1 = at(chat, `<div class="bub bot fx" style="left:16px;top:56px"></div>`);
+const hello = at(bub1, `<span class="fx">Hello </span>`), there = at(bub1, `<span class="fx">there!</span>`);
+show(working1, 9.0); pop(bub1, 10.4); show(hello, 11.8, 0.3, 0); show(there, 13.2, 0.3, 0);
+glow(bub1, 14.6, 1.2, "28,126,214"); swap(working1, done1, 16.0);
+[done1, bub1].forEach((el) => hide(el, 19));
+const pieces = make(`<div class="note fx" style="left:1060px;top:770px;background:#e7f5ff;color:#1c7ed6;z-index:25">the reply arrives in pieces: “Hello ” + “there!”</div>`);
+show(pieces, 13.6); hide(pieces, 18.6);
+
+// ---------- 2. how events travel: SSE ----------
+scene({ t0: 19, t1: 30, chip: "§2", title: "How events travel: Server-Sent Events", cell: "code cell 2 of 9",
+  caption: "Events travel as <code>data:</code> lines on <b>one open HTTP response</b>. The page reads each line the moment it arrives." });
+code(CODE, "encode events for the wire", ["encoder = EventEncoder()", "encoder.get_content_type()", "",
+  "# output: the HTTP Content-Type", "text/event-stream", "", "# each event becomes one data: line",
+  `data: {"type":"RUN_STARTED",...}`, "", `data: {"type":"TEXT_MESSAGE_START",...}`, "",
+  `data: {"type":"TEXT_MESSAGE_CONTENT",`, `       "delta":"Hello "}`], 19.5, 29.6, 0.12);
+const tube = make(`<div class="abs fx" style="left:760px;top:${WIRE_Y + 4}px;width:262px;height:36px;border-radius:18px;background:#f3f0ff;border:2px solid #a68bff"></div>`);
+const tubeLbl = make(`<div class="abs fx" style="left:740px;top:${WIRE_Y + 50}px;width:300px;text-align:center;font:600 16px Consolas;color:#7048e8">one open response<br>text/event-stream</div>`);
+show(tube, 21.4); show(tubeLbl, 21.6); hide(tube, 29.6); hide(tubeLbl, 29.6);
+[["data: RUN_STARTED", "life"], ["data: TEXT_MESSAGE_START", "text"], ["data: TEXT_MESSAGE_CONTENT", "text"],
+ ["data: TEXT_MESSAGE_CONTENT", "text"], ["data: RUN_FINISHED", "life"]].forEach(([label, fam], i) =>
+  packet(label, 22.6 + i * 1.1, WIRE_Y, FROM, TO, PCLASS[fam], 1.2));
+[["RUN_STARTED", "life"], ["TEXT_MESSAGE_START", "text"], ["TEXT_MESSAGE_CONTENT", "text"], ["TEXT_MESSAGE_CONTENT", "text"],
+ ["RUN_FINISHED", "life"]].forEach(([ty, fam], i) => logRow(i, ty, "", fam, 23.6 + i * 1.1, 29.6));
+
+// ---------- 3. the one request: RunAgentInput ----------
+scene({ t0: 30, t1: 42, chip: "§3", title: "The one request: RunAgentInput", cell: "code cell 3 of 9",
+  caption: "To start a run the page sends <b>one request</b>: <code>RunAgentInput</code>, with the thread, the messages and the state." });
+const typed1 = typeInto("Roll a dice for me", 31, 1.4);
+cursorAt(1700, 1040, 31.2);
+const sendAt = middle(sendBtn);
+moveTo(sendAt.x - 7, sendAt.y - 4, 32.4, 0.9);
+click(33.4); hide(typed1, 33.5, 0.2); cursorOff(34.2);
+const user1 = at(chat, `<div class="bub user fx" style="right:16px;top:16px">Roll a dice for me</div>`);
+pop(user1, 33.6);
+packet("POST /agent · RunAgentInput →", 34.2, WIRE_Y, TO, FROM, "blue", 1.5);
+code(CODE, "arrives at the agent: RunAgentInput", ["{", `  ⟦"threadId": "thread-1"⟧,     # the conversation`, `  "runId": "r-2",            # this one run`,
+  `  "state": {},               # the page's state`, `  ⟦"messages": [⟧`, `    {"id": "m-1", "role": "user",`,
+  `     ⟦"content": "Roll a dice for me"⟧}`, "  ],", `  "tools": [],               # browser-side tools`,
+  `  "context": [],`, `  "forwardedProps": {}`, "}"], 35.6, 41.6, 0.12);
+
+// ---------- 4. a real agent ----------
+scene({ t0: 42, t1: 53, chip: "§4", title: "A real agent: Gemini + a tool", cell: "code cells 4–6 of 9",
+  caption: "A normal ADK agent: Gemini, an instruction, a tool. <b>ADKAgent</b> translates what it does into AG-UI events." });
+code([60, 250, 700, 420], "the agent", ["def roll_dice(sides: int, tool_context) -> dict:", "    value = random.randint(1, sides)",
+  `    ⟦tool_context.state["last_roll"] = value⟧`, `    return {"sides": sides, "value": value}`, "",
+  `agent = LlmAgent(name="dice_agent",`, `                 model="gemini-3.5-flash-lite",`, "                 tools=[roll_dice],",
+  `                 instruction="...roll, then say it")`], 42.5, 52.6, 0.12);
+const stack = [
+  ["☁️", "Gemini on Vertex AI", "decides what to do"],
+  ["🧰", "LlmAgent + roll_dice", "your ADK agent"],
+  ["🔁", "ADKAgent", "the translator → AG-UI events"],
+  ["🌐", "FastAPI · POST /agent", "add_adk_fastapi_endpoint"],
+].map(([ico, name, note], i) => make(`<div class="stack fx" style="top:${690 + i * 62}px"><span>${ico}</span><span>${name}</span><small>${note}</small></div>`));
+stack.forEach((el, i) => show(el, 45 + i * 0.5));
+
+// ---------- 5. the run, live ----------
+scene({ t0: 53, t1: 75, chip: "§4d", title: "One run, event by event", cell: "code cell 7 of 9",
+  caption: "Gemini picks the tool, the tool runs, the state changes, the reply streams: the page shows <b>each step as it happens</b>." });
+const t5 = 54.4, gap = 1.25, end5 = 74.6;
+const ev = [
+  ["RUN_STARTED", "", "life"], ["TOOL_CALL_START", "roll_dice", "tool"], ["TOOL_CALL_ARGS", `{"sides":6}`, "tool"],
+  ["TOOL_CALL_END", "", "tool"], ["REASONING_ENCRYPTED_VALUE", "(Gemini's, hidden)", "other"],
+  ["TOOL_CALL_RESULT", `{"sides":6,"value":4}`, "tool"], ["STATE_DELTA", `add /last_roll = 4`, "state"],
+  ["TEXT_MESSAGE_START", "assistant", "text"], ["TEXT_MESSAGE_CONTENT", `"I"`, "text"], ["TEXT_MESSAGE_CONTENT", `" rolled a 4."`, "text"],
+  ["TEXT_MESSAGE_END", "", "text"], ["STATE_SNAPSHOT", `{"last_roll": 4}`, "state"], ["RUN_FINISHED", "", "life"],
+];
+const T5 = (i) => t5 + i * gap;
+const rows5 = ev.map(([ty, de, fam], i) => event(i, ty, de, fam, T5(i), 83.6, ty === "REASONING_ENCRYPTED_VALUE" ? "REASONING…" : ty));
+const working2 = at(chat, `<div class="status fx" style="left:16px;top:70px;background:#efeaff;color:#5b3fd6">● working…</div>`);
+const done2 = at(chat, `<div class="status fx" style="left:16px;top:70px;background:#ebfbee;color:#2b8a3e">✓ done</div>`);
+const tool1 = at(chat, `<div class="toolcard fx" style="left:16px;top:108px">🎲 rolling…</div>`);
+const tool1b = at(chat, `<div class="toolcard fx" style="left:16px;top:108px">🎲 roll_dice(sides=6)</div>`);
+const tool1c = at(chat, `<div class="toolcard fx" style="left:16px;top:108px">🎲 roll_dice(sides=6) → 4</div>`);
+const bub2 = at(chat, `<div class="bub bot fx" style="left:16px;top:164px"></div>`);
+const p1 = at(bub2, `<span class="fx">I</span>`), p2 = at(bub2, `<span class="fx"> rolled a 4.</span>`);
+show(working2, T5(0) + 0.8);
+pop(tool1, T5(1) + 0.8); glow(stack[0], T5(1) + 0.4, 1.2, "112,72,232");
+swap(tool1, tool1b, T5(2) + 0.8);
+glow(stack[1], T5(5) + 0.2, 1.2, "240,140,0"); swap(tool1b, tool1c, T5(5) + 0.8);
+show(stateBox, T5(6) + 0.3);
+const last4 = stRow(52, hl(`"last_roll": 4`)); pop(last4, T5(6) + 0.9); glow(last4, T5(6) + 1.1);
+pop(bub2, T5(7) + 0.8); show(p1, T5(8) + 0.8, 0.2, 0); show(p2, T5(9) + 0.8, 0.2, 0);
+const snapOk = stRow(52, `<span style="margin-left:240px;color:#2b8a3e;font:600 18px 'Segoe UI'">✓ snapshot confirms</span>`);
+show(snapOk, T5(11) + 0.9); glow(stateBox, T5(11) + 0.8, 1.2, "47,158,68");
+swap(working2, done2, T5(12) + 0.8);
+[...stack].forEach((el) => hide(el, end5));
+code([60, 250, 700, 420], "the notebook", ["client = helpers.serve(agent)   # the server", `events = helpers.run(client, "Roll a dice for me")`,
+  "helpers.show(events)            # the event log", "", "# colours in the log:", "#   purple = run   orange = tool",
+  "#   blue = text    green = state"], 53.5, 74.6, 0.12);
+
+// ---------- 6. read the reply and the state ----------
+scene({ t0: 75, t1: 84, chip: "§5", title: "Glue the reply, apply the state", cell: "code cell 8 of 9",
+  caption: "The page glues the text pieces into the reply, and applies each <b>STATE_DELTA</b> to its copy of the state." });
+code(CODE, "what the page does with the events", [`reply = "".join(e["delta"] for e in events`, `               if e["type"] == "TEXT_MESSAGE_CONTENT")`,
+  "", "# output:", `Reply: I rolled a 4.`, "", "state = helpers.state_from(events)", "", "# output:", `last_roll in the app's state: 4`,
+  "", "# the state starts empty {},", "# STATE_DELTA adds /last_roll = 4,", "# STATE_SNAPSHOT confirms it at the end"], 75.5, 83.6, 0.12);
+glow(rows5[8], 77, 1.2, "28,126,214"); glow(rows5[9], 77.3, 1.2, "28,126,214"); glow(bub2, 77.8, 1.4, "28,126,214");
+fly(`"I" + " rolled a 4."`, rows5[9], bub2, 77.4, 1.0, "background:#e7f5ff;border-color:#1c7ed6;color:#1c7ed6");
+glow(rows5[6], 80, 1.2, "47,158,68"); fly(`/last_roll = 4`, rows5[6], last4, 80.3, 1.0, "background:#ebfbee;border-color:#2f9e44;color:#2b8a3e");
+glow(last4, 81.3);
+[user1, done2, tool1c, bub2, snapOk].forEach((el) => hide(el, 83.6));
+
+// ---------- 7. same thread, next run ----------
+scene({ t0: 84, t1: 98, chip: "§6", title: "Same thread, next run", cell: "code cell 9 of 9",
+  caption: "The same <b>threadId</b> means the same conversation: the agent remembers we were rolling dice." });
+code(CODE, "the notebook", [`events = helpers.run(client, "Now a 20-sided one",`, `                     ⟦thread_id="thread-1"⟧)  # same thread`, "",
+  "# output:", "Reply: I rolled a 20.", "last_roll in the app's state: 20", "", "# (the event log here is shortened)"], 84.5, 97.6, 0.12);
+const typed2 = typeInto("Now a 20-sided one", 85, 1.4);
+cursorAt(1700, 1040, 85.2); moveTo(sendAt.x - 7, sendAt.y - 4, 86.4, 0.8); click(87.3); hide(typed2, 87.4, 0.2); cursorOff(88);
+const user2 = at(chat, `<div class="bub user fx" style="right:16px;top:16px">Now a 20-sided one</div>`);
+pop(user2, 87.5);
+packet("POST · threadId thread-1 →", 88.0, WIRE_Y, TO, FROM, "blue", 1.3);
+const t7 = 89.6;
+const ev7 = [["RUN_STARTED", "", "life"], ["TOOL_CALL_START", "roll_dice", "tool"], ["TOOL_CALL_ARGS", `{"sides":20}`, "tool"],
+  ["TOOL_CALL_RESULT", `{"value":20}`, "tool"], ["STATE_DELTA", `replace /last_roll = 20`, "state"],
+  ["TEXT_MESSAGE_CONTENT", `"I rolled a 20."`, "text"], ["RUN_FINISHED", "", "life"]];
+ev7.forEach(([ty, de, fam], i) => event(i, ty, de, fam, t7 + i * 0.9, 97.6));
+const tool2 = at(chat, `<div class="toolcard fx" style="left:16px;top:70px">🎲 roll_dice(sides=20) → 20</div>`);
+pop(tool2, t7 + 3 * 0.9 + 0.7);
+const last20 = stRow(52, hl(`"last_roll": 20`));
+swap(last4, last20, t7 + 4 * 0.9 + 0.7); glow(last20, t7 + 4 * 0.9 + 1);
+const bub3 = at(chat, `<div class="bub bot fx" style="left:16px;top:126px">I rolled a 20.</div>`);
+pop(bub3, t7 + 5 * 0.9 + 0.7);
+const thread = make(`<div class="note fx" style="left:1060px;top:560px;background:#e7f5ff;color:#1c7ed6;z-index:25">🧵 thread-1 · the agent remembers</div>`);
+show(thread, 95); hide(thread, 97.6);
+
+// ---------- recap ----------
+const recap = make(`<div class="cover fx"><div class="kicker">Recap · notebook 01</div><div class="recap">
+  <div class="term">event</div><div>a small JSON message with a <b>type</b></div>
+  <div class="term">SSE</div><div>events travel as <span class="mono">data:</span> lines on one open response</div>
+  <div class="term">RunAgentInput</div><div>the one request the page sends to start a run</div>
+  <div class="term">ADKAgent</div><div>translates an ADK agent into AG-UI events</div>
+  <div class="term">STATE_DELTA</div><div>a small change to the shared state</div>
+  <div class="term">threadId</div><div>the conversation: runs in one thread remember</div></div></div>`);
+show(recap, 98, 0.6, 0);
+[...recap.querySelectorAll(".recap > div")].forEach((el, i) => { el.style.opacity = 0; show(el, 98.5 + Math.floor(i / 2) * 0.6, 0.4, 10); });
+
+start(107);
+</script>
+</body>
+</html>

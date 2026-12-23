@@ -1,4 +1,4 @@
-"""A2UI: the shared helpers and the showtimes screen. (Seat map: seatmap.py. Add-ons and ticket: checkout.py.)
+"""Step 7 · A2UI: shared helpers and the showtimes screen. (Seat map: seatmap.py. Add-ons, ticket: checkout.py.)
 
 A2UI describes UI as data: a flat list of components (each with an id) and a
 separate data model. The browser draws them with its own widgets, so no code
