@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<!-- Demo video for notebook 02 (A2UI basics). Open in a browser to watch it play (click to replay),
+     or record it: node render.js 02_a2ui_basics.html 02_a2ui_basics.mp4 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notebook 02 · A2UI basics, step by step</title>
+<link rel="stylesheet" href="engine.css">
+</head>
+<body>
+<div id="stage"></div>
+<script src="engine.js"></script>
+<script>
+// ---------- the fixed layout: agent on the left, the app (browser) on the right ----------
+const CODE = [60, 250, 700, 690];                   // left, top, width, height of the code panel
+const WIRE_Y = 515, FROM = 700, TO = 1080;          // packets fly from the agent (FROM) to the app (TO)
+
+const layout = [
+  make(`<div class="badge b-agent fx" style="left:60px;top:150px;width:700px"><span class="ico">🤖</span>
+        <div>Agent<br><small>Python tool · builds the JSON</small></div></div>`),
+  make(`<div class="badge b-app fx" style="left:1020px;top:150px;width:840px"><span class="ico">🖥️</span>
+        <div>App<br><small>web page · draws the JSON</small></div></div>`),
+  make(`<div class="wire fx" style="left:770px;top:${WIRE_Y + 20}px;width:240px"></div>`),
+  make(`<div class="abs fx" style="left:770px;top:${WIRE_Y - 36}px;width:240px;text-align:center;font-size:17px;color:#8a86a3">A2UI messages</div>`),
+];
+const win = make(`<div class="win fx" style="left:1020px;top:326px;width:840px;height:420px">
+  <div class="bar"><span class="dot" style="background:#ff6b6b"></span><span class="dot" style="background:#ffd43b"></span>
+  <span class="dot" style="background:#69db7c"></span><span class="url">coffee shop · order screen</span></div></div>`);
+
+// catalog strip
+const catalog = make(`<div class="abs fx" style="left:1020px;top:258px;width:840px;height:56px;display:flex;align-items:center;gap:9px">
+  <span style="font:600 15px 'Segoe UI';color:#8a86a3;letter-spacing:1px;margin-right:6px">CATALOG</span></div>`);
+const chips = ["Text", "Button", "Card", "Column", "Row", "CheckBox", "TextField", "…"].map((name) =>
+  make(`<span class="fx" style="font:600 17px Consolas;padding:5px 11px;border-radius:9px;background:#efeaff;color:#5b3fd6">${name}</span>`, catalog));
+const ghost = make(`<span class="fx" style="font:600 17px Consolas;padding:5px 11px;border-radius:9px;background:#ffe3e3;color:#e03131;border:2px dashed #e03131">Script ✗</span>`, catalog);
+
+// surface + card + parts (all inside the window)
+const surface = make(`<div class="surface fx" style="left:22px;top:64px;width:792px;height:330px"><span class="tag">surface · order</span></div>`, win);
+const emptyHint = make(`<div class="abs fx" style="left:0;top:140px;width:100%;text-align:center;font-size:24px;color:#a68bff">empty frame · no parts yet</div>`, surface);
+const card = make(`<div class="card fx" style="left:28px;top:30px;width:410px;height:262px"></div>`, surface);
+const part = (html) => make(html, card);
+const titleFixed = part(`<div class="abs fx" style="left:28px;top:20px;font-size:32px;font-weight:700">Cappuccino</div>`);
+const priceFixed = part(`<div class="abs fx" style="left:28px;top:72px;font-size:22px;color:#6b6785">₹180</div>`);
+const titleSlot = part(`<div class="slot fx" style="left:26px;top:24px">@path /drink</div>`);
+const priceSlot = part(`<div class="slot fx" style="left:26px;top:74px">@path /price</div>`);
+const title = part(`<div class="abs fx" style="left:28px;top:20px;font-size:32px;font-weight:700">Cappuccino</div>`);
+const price = part(`<div class="abs fx" style="left:28px;top:72px;font-size:22px;color:#6b6785">₹180</div>`);
+const priceNew = part(`<div class="abs fx" style="left:28px;top:72px;font-size:22px;color:#e8590c;font-weight:600">₹150 · happy hour</div>`);
+const shot = part(`<div class="abs fx" style="left:28px;top:126px;width:330px;height:30px">
+  <div class="box" style="left:0;top:0"></div><div class="abs" style="left:42px;top:-1px;font-size:22px">Extra shot (+₹40)</div></div>`);
+const tick = part(`<div class="tick fx" style="left:28px;top:126px">✓</div>`);
+const soldOut = part(`<div class="abs fx" style="left:28px;top:128px;font-size:20px;color:#868e96;font-style:italic">Extra shot: sold out today</div>`);
+const button = part(`<div class="btn fx" style="left:28px;top:186px">Order</div>`);
+
+// the parts by id, as a little tree
+const treeBox = (rows) => make(`<div class="abs fx mono" style="left:470px;top:26px;font-size:18px;line-height:29px;color:#5b3fd6;white-space:pre">`
+  + `<div style="font:600 14px 'Segoe UI';color:#8a86a3;letter-spacing:1px">THE PARTS, BY ID</div>${rows}</div>`, surface);
+const T = (id, kind, extra = "") => `${id}<span style="color:#8a86a3">  ${kind}</span>${extra}`;
+const tree1 = treeBox([T("root", "Card"), "└ " + T("body", "Column"), "  ├ " + T("title", "Text"), "  └ " + T("price", "Text")].join("\n"));
+const tree2rows = (shotKind) => [T("root", "Card"), "└ " + T("body", "Column"), "  ├ " + T("title", "Text"), "  ├ " + T("price", "Text"),
+  "  ├ " + T("shot", shotKind), "  └ " + T("order_btn", "Button"), "      └ " + T("order_label", "Text")].join("\n");
+const tree2 = treeBox(tree2rows("CheckBox"));
+const tree3 = treeBox(tree2rows(`<span style="background:#fff0c2;color:#b35c00;border-radius:4px">Text</span>`));
+const tree4 = treeBox(tree2rows("CheckBox"));
+
+// the app's copy of the data model
+const dm = make(`<div class="dm fx" style="left:1020px;top:762px;width:840px;height:178px"><div class="ttl">data model · the app's copy</div></div>`);
+const dmRow = (top, text) => make(`<div class="row fx" style="left:28px;top:${top}px;padding:1px 8px;border-radius:8px">${hl(text)}</div>`, dm);
+const dDrink = dmRow(46, `"drink":      "Cappuccino"`);
+const dPrice = dmRow(84, `"price":      "₹180"`);
+const dPrice2 = dmRow(84, `"price":      "₹150 · happy hour"`);
+const dShot = dmRow(122, `"extra_shot": false`);
+const dShot2 = dmRow(122, `"extra_shot": true`);
+
+// ---------- 0. title ----------
+const cover = make(`<div class="cover"><div class="kicker">Notebook 02 · step by step</div><h1>A2UI basics</h1>
+  <p>The agent sends a <b>blueprint</b> (JSON). The app <b>draws</b> it.</p></div>`);
+hide(cover, 4.2, 0.6);
+layout.forEach((el, i) => show(el, 4.4 + i * 0.12));
+show(win, 4.8);
+
+// ---------- 1. the catalog ----------
+scene({ t0: 5, t1: 13, chip: "§0", title: "The catalog: what the app can draw", cell: "code cell 1 of 10",
+  caption: "The app has a <b>catalog</b>: the list of parts it knows how to draw. The agent can only use these." });
+code(CODE, "agent code", ["from a2ui.core.basic_catalog import BasicCatalog", "", `CATALOG = BasicCatalog("1.0")`, "",
+  "# Text, Button, Card, Column, Row,", "# CheckBox, TextField …"], 5.6, 12.6);
+show(catalog, 6.4, 0.4);
+chips.forEach((c, i) => pop(c, 6.8 + i * 0.18));
+glow(catalog, 9.5, 1.6, "112,72,232");
+
+// ---------- 2. open a surface ----------
+scene({ t0: 13, t1: 21, chip: "§1 · message 1", title: "createSurface: an empty frame", cell: "code cell 2 of 10",
+  caption: "<code>createSurface</code> opens an empty frame named <b>order</b>. Everything the agent draws goes inside it." });
+code(CODE, "message 1", ["{", `  "version": "1.0",`, `  "createSurface": {`, `    ⟦"surfaceId": "order"⟧,`,
+  `    "catalogId": ".../basic/catalog.json"`, "  }", "}"], 13.5, 20.6);
+packet("createSurface", 15.2, WIRE_Y, FROM, TO);
+pop(surface, 16.4, 0.55);
+show(emptyHint, 16.9);
+hide(emptyHint, 22.4);
+
+// ---------- 3. parts with fixed text ----------
+scene({ t0: 21, t1: 31, chip: "§2 · message 2", title: "updateComponents: the parts", cell: "code cell 3 of 10",
+  caption: "A <b>flat list</b> of parts. Each part has an <b>id</b>; a parent points to its children by id. Drawing starts at <b>root</b>." });
+code(CODE, "message 2", [`{"updateComponents": {`, `  "surfaceId": "order",`, `  "components": [`,
+  `    {⟦"id": "root"⟧,  "component": "Card",`, `     "child": "body"},`,
+  `    {⟦"id": "body"⟧,  "component": "Column",`, `     "children": ["title", "price"]},`,
+  `    {⟦"id": "title"⟧, "component": "Text",`, `     "text": "Cappuccino"},`,
+  `    {⟦"id": "price"⟧, "component": "Text",`, `     "text": "₹180"}`, "  ]", "}}"], 21.5, 30.6, 0.12);
+packet("updateComponents", 23.6, WIRE_Y, FROM, TO);
+pop(card, 24.8);
+show(titleFixed, 25.3); show(priceFixed, 25.6);
+show(tree1, 26.4);
+
+// ---------- 4. blanks with @path ----------
+scene({ t0: 31, t1: 42, chip: "§3", title: "@path: fill-in-the-blanks", cell: "code cell 4 of 10",
+  caption: `Parts can hold <b>blanks</b>: <code>{"@path": "/drink"}</code> means “fill me from the data model, at /drink”.` });
+code(CODE, "message 2, with blanks", [`{"updateComponents": {"surfaceId": "order",`, `  "components": [`,
+  `    {"id": "root", "component": "Card", "child": "body"},`, `    {"id": "body", "component": "Column",`,
+  `     "children": ["title","price","shot","order_btn"]},`, `    {"id": "title", "component": "Text",`,
+  `     "text": ⟦{"@path": "/drink"}⟧},`, `    {"id": "price", "component": "Text",`, `     "text": ⟦{"@path": "/price"}⟧},`,
+  `    {"id": "shot", "component": "CheckBox",`, `     "label": "Extra shot (+₹40)",`, `     "value": ⟦{"@path": "/extra_shot"}⟧},`,
+  `    {"id": "order_btn", "component": "Button",`, `     "child": "order_label",`, `     "action": {"name": "place_order"}},`,
+  `    {"id": "order_label", "component": "Text",`, `     "text": "Order"}`, "  ]}}"], 31.5, 41.6, 0.1);
+packet("updateComponents", 34, WIRE_Y, FROM, TO);
+hide(titleFixed, 35.1); hide(priceFixed, 35.1);
+swap(tree1, tree2, 35.2);
+pop(titleSlot, 35.5); pop(priceSlot, 35.8); show(shot, 36.1); show(button, 36.4);
+glow(titleSlot, 37.5); glow(priceSlot, 37.8);
+
+// ---------- 5. the data model ----------
+scene({ t0: 42, t1: 53, chip: "§4 · message 3", title: "updateDataModel: the values", cell: "code cell 5 of 10",
+  caption: "The values travel apart from the parts. The app fills every blank. <code>validate_payload</code> checked all 3 messages first." });
+code(CODE, "message 3", [`{"updateDataModel": {`, `  "surfaceId": "order",`, `  "path": "/",`, `  "value": {`,
+  `    ⟦"drink": "Cappuccino"⟧,`, `    ⟦"price": "₹180"⟧,`, `    ⟦"extra_shot": false⟧`, "  }", "}}", "",
+  "# before sending, Google's validator checks", "# all three messages against the catalog:",
+  "validate_payload([CATALOG], messages)", "✓ valid"], 42.5, 52.6, 0.1);
+packet("updateDataModel", 44.6, WIRE_Y, FROM, TO, "green");
+show(dm, 45.7); show(dDrink, 46); show(dPrice, 46.2); show(dShot, 46.4);
+fly("Cappuccino", dDrink, titleSlot, 47.2);
+swap(titleSlot, title, 48.0);
+fly("₹180", dPrice, priceSlot, 48.3);
+swap(priceSlot, price, 49.1);
+fly("false", dShot, shot, 49.4);
+glow(shot, 50.2);
+
+// ---------- 6. change one value ----------
+scene({ t0: 53, t1: 62, chip: "§5", title: "Change one value: only the data travels", cell: "code cell 6 of 10",
+  caption: "Happy hour! Send <b>only the new price</b>. The parts are not sent again: the bound text updates itself." });
+code(CODE, "a small message", [`{"updateDataModel": {`, `  "surfaceId": "order",`, `  ⟦"path": "/price"⟧,`,
+  `  ⟦"value": "₹150 · happy hour"⟧`, "}}", "", "# 1 value, no parts: tiny and fast"], 53.5, 61.6);
+packet("updateDataModel /price", 55.3, WIRE_Y, FROM, TO, "green");
+swap(dPrice, dPrice2, 56.5); glow(dPrice2, 56.7);
+fly("₹150 · happy hour", dPrice2, price, 57.2);
+swap(price, priceNew, 58.0); glow(priceNew, 58.2);
+
+// ---------- 7. replace one part by id ----------
+scene({ t0: 62, t1: 72, chip: "§6", title: "Replace one part, by its id", cell: "code cell 7 of 10",
+  caption: "The extra shot runs out. Send just the part with id <b>shot</b>: the app swaps that one part, nothing else." });
+code(CODE, "one part", [`{"updateComponents": {`, `  "surfaceId": "order",`, `  "components": [`,
+  `    {⟦"id": "shot"⟧, "component": "Text",`, `     "text": "Extra shot: sold out today"}`, "  ]", "}}"], 62.5, 71.6);
+packet("updateComponents · 1 part", 64.3, WIRE_Y, FROM, TO);
+A(shot, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "rotateX(90deg)" }], 65.5, 0.35, "ease-in");
+A(soldOut, [{ opacity: 0, transform: "rotateX(-90deg)" }, { opacity: 1, transform: "none" }], 65.85, 0.35, "ease-out");
+swap(tree2, tree3, 65.6);
+const back = make(`<div class="note fx" style="left:1290px;top:700px;background:#f1f3f9;color:#6b6785">↺ back to the checkbox card for the next step</div>`);
+show(back, 70.2); hide(back, 72.6);
+hide(soldOut, 71.2, 0.3); show(shot, 71.5, 0.4); swap(tree3, tree4, 71.4);
+
+// ---------- 8. two-way binding ----------
+scene({ t0: 72, t1: 83, chip: "§7", title: "Two-way binding: the person changes a value", cell: "code cell 8 of 10",
+  caption: "The person ticks the box. The app writes <b>true</b> into <b>its own copy</b> of the data. Nothing goes to the agent yet." });
+code(CODE, "in the app, not the agent", ["# the checkbox is bound to /extra_shot,", "# so a tick writes into the app's copy:", "",
+  `app_copy["extra_shot"] = True`, "", "# nothing is sent to the agent yet:", "# the person can still change their mind"], 72.5, 82.6);
+const boxAt = middle(shot);
+cursorAt(1700, 1000, 73.2);
+moveTo(boxAt.x - 160, boxAt.y - 2, 73.5, 1.2);
+click(74.9); pop(tick, 75.0, 0.3);
+fly("true", tick, dShot, 75.4);
+swap(dShot, dShot2, 76.2); glow(dShot2, 76.4);
+const stays = make(`<div class="note fx" style="left:742px;top:${WIRE_Y + 44}px;background:#fff5f5;color:#e03131;font-size:19px">✋ not sent to the agent</div>`);
+show(stays, 77.2); hide(stays, 82.4);
+
+// ---------- 9. actions ----------
+scene({ t0: 83, t1: 95, chip: "§8", title: "Actions: a click goes back to the agent", cell: "code cell 9 of 10",
+  caption: "Click <b>Order</b>: the app reads drink and extra_shot from <b>its copy</b> and sends an <b>action</b> back to the agent." });
+const btnAt = middle(button);
+moveTo(btnAt.x - 8, btnAt.y - 4, 83.6, 1);
+click(84.8);
+A(button, [{ transform: "scale(1)" }, { transform: "scale(.92)", offset: 0.4 }, { transform: "scale(1)" }], 84.8, 0.4);
+cursorOff(86.4);
+fly(`"drink": "Cappuccino"`, dDrink, button, 85.2, 0.8);
+fly(`"extra_shot": true`, dShot2, button, 85.5, 0.8);
+packet("← action · place_order", 86.6, WIRE_Y, TO, FROM, "orange", 1.4);
+code(CODE, "arrives at the agent", [`{"action": {`, `  "name": "place_order",`, `  "surfaceId": "order",`,
+  `  "sourceComponentId": "order_btn",`, `  "context": {`, `    ⟦"drink": "Cappuccino"⟧,`, `    ⟦"extra_shot": true⟧`, "  }", "}}", "",
+  "# the agent now knows what was ordered", "# and can reply, or draw the next screen"], 88, 94.6, 0.12);
+
+// ---------- 10. safety ----------
+scene({ t0: 95, t1: 107, chip: "§9", title: "Safety: only parts from the catalog", cell: "code cell 10 of 10",
+  caption: "A bad message asks for a <b>Script</b> part. It isn't in the catalog, so it is <b>refused</b>: the agent can't run code on the page." });
+code(CODE, "a bad message", [`{"updateComponents": {`, `  "surfaceId": "order",`, `  "components": [`,
+  `    {"id": "title", ⟪"component": "Script"⟫,`, `     ⟪"text": "steal(document.cookie)"⟫}`, "  ]", "}}"], 95.5, 106.6);
+const evil = packet("updateComponents ⚠", 97.6, WIRE_Y, FROM, 1000, "red", 1.0);
+const shield = make(`<div class="abs fx" style="left:968px;top:${WIRE_Y - 34}px;font-size:76px">🛡️</div>`);
+pop(shield, 98.2, 0.4);
+A(shield, [{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" },
+           { transform: "translateX(-5px)" }, { transform: "translateX(0)" }], 98.6, 0.4);
+pop(ghost, 99.2); glow(ghost, 99.5, 1.4, "224,49,49");
+const refused = make(`<div class="note fx" style="left:1170px;top:690px;background:#e03131;color:#fff;z-index:25">⛔ Refused: “Script” is not in the catalog</div>`);
+pop(refused, 99.8);
+hide(shield, 106.4); hide(refused, 106.4);
+
+// ---------- recap ----------
+const recap = make(`<div class="cover fx"><div class="kicker">Recap · notebook 02</div><div class="recap">
+  <div class="term">surface</div><div>a named frame to draw in <span class="mono" style="color:#8a86a3">createSurface</span></div>
+  <div class="term">components</div><div>a flat list of parts, linked by id <span class="mono" style="color:#8a86a3">updateComponents</span></div>
+  <div class="term">data model</div><div>the values, kept apart from the parts <span class="mono" style="color:#8a86a3">updateDataModel</span></div>
+  <div class="term">@path</div><div>a blank, filled from the data model</div>
+  <div class="term">action</div><div>a click goes back to the agent</div>
+  <div class="term">catalog</div><div>the app only draws parts it knows: safe</div></div></div>`);
+show(recap, 107, 0.6, 0);
+[...recap.querySelectorAll(".recap > div")].forEach((el, i) => { el.style.opacity = 0; show(el, 107.5 + Math.floor(i / 2) * 0.6, 0.4, 10); });
+
+start(116);
+</script>
+</body>
+</html>
