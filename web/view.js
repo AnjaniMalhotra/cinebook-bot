@@ -1,4 +1,4 @@
-// Drawing the assistant. Nothing here talks to the agent: assistant.js calls
+// Step 6 · Drawing the assistant. Nothing here talks to the agent: assistant.js calls
 // these functions when AG-UI events change the messages or the shared state.
 //
 // A2UI screens appear inside the chat, as the assistant's latest card. The seat

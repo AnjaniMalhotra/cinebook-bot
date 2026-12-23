@@ -1,4 +1,4 @@
-"""The CineBook booking assistant, built with Google's Agent Development Kit (ADK).
+"""Step 12 · The CineBook booking assistant, built with Google's Agent Development Kit (ADK).
 
 The agent knows nothing about browsers. It calls tools; the tools write session
 state; ag-ui-adk (server.py) streams everything to the page. The exception is

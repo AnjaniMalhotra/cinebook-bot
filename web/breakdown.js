@@ -1,4 +1,4 @@
-// "View price breakdown" for the assistant: on the snacks + offer code card, and on the Pay now card.
+// Step 7 · "View price breakdown" for the assistant: on the snacks + offer code card, and on the Pay now card.
 //
 // On the add-ons card the breakdown updates live as snacks are ticked or a code is typed. It asks the
 // server for the bill (POST /api/quote, the same route the booking pages use): no model request, and the

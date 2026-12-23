@@ -1,4 +1,4 @@
-"""Seats: which are sold, and reserving them.
+"""Step 3 · Seats: which are sold, and reserving them.
 
 Seats customers buy are rows in the database (app/db.py), stored by real date, so they
 survive a restart. The database refuses to sell the same seat twice, even if two people

@@ -1,4 +1,4 @@
-"""Confirmed bookings, so a cancellation can put its seats back on sale.
+"""Step 4 · Confirmed bookings, so a cancellation can put its seats back on sale.
 
 Bookings are rows in the database (app/db.py), next to the seats they hold, so both
 survive a restart. A real business would also keep payment and refund records here.

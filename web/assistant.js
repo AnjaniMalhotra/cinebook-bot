@@ -1,4 +1,4 @@
-// Connects the page to the agent with the official AG-UI client.
+// Step 8 · Connects the page to the agent with the official AG-UI client.
 //
 //   agent.runAgent(...)  POSTs a RunAgentInput to /agent and reads the SSE stream
 //   subscriber           reacts to events: messages, tool calls, shared state

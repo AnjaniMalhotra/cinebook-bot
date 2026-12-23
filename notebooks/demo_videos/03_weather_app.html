@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!-- Demo video for the weather app (notebooks/weather_app/). Open in a browser to watch it play (click to replay),
+     or record it: node render.js 03_weather_app.html 03_weather_app.mp4 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The weather app · AG-UI + A2UI, step by step</title>
+<link rel="stylesheet" href="engine.css">
+<style>
+  .packet.grey { background: #868e96; box-shadow: none; }
+  .stack { position: absolute; left: 60px; width: 700px; height: 52px; border-radius: 14px; display: flex; align-items: center;
+           gap: 12px; padding: 0 18px; font-size: 20px; font-weight: 600; background: #fff; border: 2px solid #e3e5ee; }
+  .stack small { font-weight: 400; color: #6b6785; font-size: 17px; }
+  .stack .f { margin-left: auto; font: 15px Consolas, monospace; color: #8a86a3; font-weight: 400; }
+  .terminal { position: absolute; background: #1d1b2e; border-radius: 18px; padding: 20px 26px; font: 19px/30px Consolas, monospace;
+          color: #e9ecff; white-space: pre; }
+  .terminal .ln { opacity: 0; } .terminal .pr { color: #69db7c; } .terminal .dim { color: #8e96bb; }
+  .logrow { position: absolute; left: 14px; width: 340px; height: 24px; display: flex; align-items: center; gap: 7px;
+            font: 13.5px Consolas, monospace; white-space: nowrap; overflow: hidden; }
+  .logrow .d { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .logrow .ty { font-weight: 700; } .logrow .de { color: #6b6785; overflow: hidden; text-overflow: ellipsis; }
+  .bub { position: absolute; padding: 8px 14px; border-radius: 14px; font-size: 18px; white-space: nowrap; }
+  .bub.user { background: #1a8fd8; color: #fff; right: 14px; }
+  .bub.bot { left: 14px; border: 1px solid #dde0ef; background: #fff; min-width: 50px; min-height: 42px; }
+  .wcard { position: absolute; left: 14px; width: 440px; border: 2px solid #a68bff; border-radius: 14px; background: #faf8ff; }
+  .wcard .tag { position: absolute; top: -14px; left: 14px; background: #7048e8; color: #fff; font: 600 14px Consolas; padding: 2px 8px; border-radius: 7px; }
+  .inner { position: absolute; left: 14px; top: 16px; right: 14px; border: 1px solid #dde0ef; border-radius: 12px; background: #fff; }
+  .wtext { position: absolute; left: 16px; white-space: nowrap; }
+  .day { position: absolute; font: 600 15px "Segoe UI"; color: #646b90; background: #f1f3f9; border-radius: 8px; padding: 3px 9px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="engine.js"></script>
+<script>
+// ---------- layout: the server on the left, the browser on the right ----------
+const PANEL = [60, 616, 700, 324];                 // the panel under the server stack
+const WIRE_Y = 440, FROM = 700, TO = 1080;
+const COLORS = { life: "#7048e8", text: "#1c7ed6", tool: "#f08c00", state: "#2f9e44", other: "#868e96" };
+const PCLASS = { life: "", text: "blue", tool: "orange", state: "green", other: "grey" };
+
+const layout = [
+  make(`<div class="badge b-server fx" style="left:60px;top:150px;width:700px"><span class="ico">🐍</span>
+        <div>Server<br><small>FastAPI · uvicorn · port 8001</small></div></div>`),
+  make(`<div class="badge b-app fx" style="left:1020px;top:150px;width:840px"><span class="ico">🖥️</span>
+        <div>Browser<br><small>index.html · @ag-ui/client + a tiny A2UI renderer</small></div></div>`),
+  make(`<div class="wire fx" style="left:770px;top:${WIRE_Y + 20}px;width:240px"></div>`),
+  make(`<div class="abs fx" style="left:770px;top:${WIRE_Y - 36}px;width:240px;text-align:center;font-size:17px;color:#8a86a3">HTTP · AG-UI events</div>`),
+];
+const stack = [
+  ["🌐", "FastAPI · POST /agent", "", "server.py"],
+  ["🔁", "ADKAgent", "the translator: AG-UI ⇄ ADK", "server.py"],
+  ["🧠", "LlmAgent · Gemini", "decides what to do", "agent.py"],
+  ["🧰", "get_weather(city, days)", "the tool", "agent.py"],
+  ["📦", "forecast(city, days)", "the data", "forecast.py"],
+  ["🧩", "weather_card(data)", "the A2UI card", "card.py"],
+].map(([ico, name, note, file], i) => make(`<div class="stack fx" style="top:${250 + i * 60}px"><span>${ico}</span><span>${name}</span>
+   <small>${note}</small><span class="f">${file}</span></div>`));
+
+const win = make(`<div class="win fx" style="left:1020px;top:250px;width:840px;height:690px">
+  <div class="bar"><span class="dot" style="background:#ff6b6b"></span><span class="dot" style="background:#ffd43b"></span>
+  <span class="dot" style="background:#69db7c"></span><span class="url">127.0.0.1:8001</span></div></div>`);
+const pageBody = make(`<div class="abs fx" style="left:0;top:42px;width:840px;height:646px"></div>`, win);
+make(`<div class="abs" style="left:16px;top:10px"><div style="font-size:20px;font-weight:700">Weather agent</div>
+  <div style="font-size:13px;color:#646b90">Google ADK agent · talks over AG-UI · draws its answer with A2UI</div></div>`, pageBody);
+const chatView = make(`<div class="abs" style="left:0;top:62px;width:470px;height:524px;overflow:hidden"></div>`, pageBody);
+const chat = make(`<div class="abs" style="left:0;top:0;width:470px;height:1000px"></div>`, chatView);
+const input = make(`<div class="abs" style="left:14px;top:590px;width:442px;height:44px;border:1px solid #dde0ef;border-radius:10px;background:#fff"></div>`, pageBody);
+const sendBtn = make(`<div class="abs" style="right:4px;top:4px;padding:6px 14px;border-radius:8px;background:#1a8fd8;color:#fff;font-size:16px">Send</div>`, input);
+const logBox = make(`<div class="abs" style="left:470px;top:0;width:370px;height:646px;border-left:1px solid #e3e5ee;background:#fbfbfd">
+  <div class="abs" style="left:14px;top:10px"><div style="font-size:20px;font-weight:700">AG-UI events</div>
+  <div style="font-size:13px;color:#646b90">Every event the agent streams back, live.</div></div></div>`, pageBody);
+
+// helpers for this video
+const at = (el, html) => make(html, el);
+function logRow(i, type, detail, fam, t, tHide) {
+  const row = at(logBox, `<div class="logrow fx" style="top:${72 + i * 26}px"><span class="d" style="background:${COLORS[fam]}"></span>
+    <span class="ty" style="color:${COLORS[fam]}">${type}</span><span class="de">${detail}</span></div>`);
+  show(row, t, 0.3, 6); if (tHide) hide(row, tHide);
+  return row;
+}
+function event(i, type, detail, fam, t, tHide, label, d = 0.9) {
+  packet(label || type, t, WIRE_Y, FROM, TO, PCLASS[fam], d);
+  return logRow(i, type, detail, fam, t + d * 0.85, tHide);
+}
+function typeInto(text, t, d) {
+  const el = at(input, `<div class="abs fx" style="left:12px;top:10px;font-size:17px;white-space:nowrap">${text}</div>`);
+  A(el, [{ opacity: 1, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)" }], t, d, `steps(${text.length})`);
+  return el;
+}
+function terminal(lines, t, tEnd) {
+  const el = make(`<div class="terminal fx" style="left:${PANEL[0]}px;top:${PANEL[1]}px;width:${PANEL[2]}px;height:${PANEL[3]}px"></div>`);
+  const rows = lines.map((l) => at(el, `<div class="ln">${l}</div>`));
+  show(el, t, 0.4, 8);
+  rows.forEach((r, i) => A(r, [{ opacity: 0 }, { opacity: 1 }], t + 0.4 + i * 0.5, 0.2));
+  if (tEnd) hide(el, tEnd);
+}
+const panel = (title, lines, t, tEnd, small) => {
+  const c = code(PANEL, title, lines, t, tEnd, 0.08);
+  if (small) c.el.style.font = "16.5px/24px Consolas, monospace";
+  return c;
+};
+const light = (i, t, color = "112,72,232") => glow(stack[i], t, 1.3, color);
+function weatherCard(top, withWeek) {                // the A2UI card as the page draws it
+  const h = withWeek ? 258 : 222;
+  const surface = at(chat, `<div class="wcard fx" style="top:${top}px;height:${h}px"><span class="tag">surface · weather</span></div>`);
+  const card = at(surface, `<div class="inner" style="height:${h - 32}px"></div>`);
+  const p = (y, html, cls = "wtext") => at(card, `<div class="${cls} fx" style="top:${y}px">${html}</div>`);
+  const slot = (y, text) => at(card, `<div class="slot fx" style="left:14px;top:${y}px;font-size:15px;padding:2px 9px">${text}</div>`);
+  const parts = {
+    placeSlot: slot(12, "@path /place"), tempSlot: slot(46, "@path /temp"), skySlot: slot(92, "@path /sky"),
+    place: p(10, `<b style="font-size:19px">Pune · tomorrow</b>`),
+    temp: p(36, `<span style="font-size:40px;font-weight:800">31°C</span>`),
+    sky: p(92, `<span style="font-size:15px;color:#646b90">Sunny · wind 11 km/h</span>`),
+    button: at(card, `<div class="btn fx" style="left:16px;top:${withWeek ? 148 : 124}px;font-size:16px;padding:6px 16px">Next 5 days</div>`),
+    days: withWeek ? ["Mon 29°", "Tue 29°", "Wed 29°", "Thu 29°", "Fri 31°"].map((d, i) =>
+      at(card, `<div class="day fx" style="left:${16 + i * 80}px;top:116px">${d}</div>`)) : [],
+  };
+  return { surface, ...parts };
+}
+
+// ---------- 0. title ----------
+const cover = make(`<div class="cover"><div class="kicker">The weather app · step by step</div><h1>AG-UI + A2UI, together</h1>
+  <p>FastAPI runs the agent. <b>JSON events</b> stream to the page. The page <b>draws the card</b>.</p></div>`);
+hide(cover, 4.2, 0.6);
+layout.forEach((el, i) => show(el, 4.4 + i * 0.12));
+
+// ---------- 1. start the server ----------
+scene({ t0: 5, t1: 17.5, chip: "1", title: "Start the server, open the page", cell: "weather_app/server.py",
+  caption: "<b>uvicorn</b> starts the FastAPI app. It serves the page at <code>GET /</code> and the agent at <code>POST /agent</code>." });
+terminal([`<span class="pr">$</span> cd notebooks`, `<span class="pr">$</span> uvicorn weather_app.server:app --port 8001`,
+  `<span class="dim">INFO:  Started server process</span>`, `<span class="dim">INFO:  Application startup complete.</span>`,
+  `INFO:  Uvicorn running on <span class="pr">http://127.0.0.1:8001</span>`], 5.4, 17.2);
+stack.forEach((el, i) => show(el, 8.4 + i * 0.35));
+show(win, 11.0);
+packet("GET /", 11.6, WIRE_Y, TO, FROM, "blue", 1.1);
+packet("index.html", 12.9, WIRE_Y, FROM, TO, "blue", 1.1);
+show(pageBody, 14.1, 0.5, 0);
+
+// ---------- 2. the person asks ----------
+scene({ t0: 17.5, t1: 27, chip: "2", title: "The person asks: one POST to /agent", cell: "weather_app/index.html",
+  caption: "The page's AG-UI client POSTs one <b>RunAgentInput</b> to <code>/agent</code>, then keeps the response open for events." });
+panel("index.html · the AG-UI client", [`// the official client, one thread per chat`, `const agent = new HttpAgent({`,
+  `  url: "/agent", threadId });`, "", `agent.addMessage({ role: "user", content: text });`,
+  `await agent.runAgent({}, subscriber);`, `// POST a RunAgentInput, then read the events`], 18, 26.6);
+const typed1 = typeInto("What's the weather in Pune tomorrow?", 18.4, 1.6);
+cursorAt(1700, 1040, 18.6);
+const sendAt = middle(sendBtn);
+moveTo(sendAt.x - 7, sendAt.y - 4, 20.2, 0.9); click(21.2); hide(typed1, 21.3, 0.2); cursorOff(22);
+const user1 = at(chat, `<div class="bub user fx" style="top:14px">What's the weather in Pune tomorrow?</div>`);
+pop(user1, 21.4);
+packet("POST /agent · RunAgentInput", 22.0, WIRE_Y, TO, FROM, "blue", 1.5);
+light(0, 23.4, "28,126,214"); light(1, 24.0, "28,126,214");
+const status = (text, t, tHide) => { const s = at(input, `<div class="abs fx" style="left:12px;top:10px;font-size:16px;color:#1a8fd8">${text}</div>`);
+  show(s, t, 0.3, 0); if (tHide) hide(s, tHide); return s; };
+
+// ---------- 3. inside the server ----------
+scene({ t0: 27, t1: 39, chip: "3", title: "Inside the server: Gemini picks the tool", cell: "weather_app/agent.py",
+  caption: "Gemini decides to call <b>get_weather</b>. The tool gets the forecast, builds the A2UI card and saves both in <b>shared state</b>." });
+panel("agent.py · the tool", [`def get_weather(city, tool_context, days=1):`, `    data = forecast(city, days)`,
+  `    ⟦tool_context.state["weather"] = data⟧`, `    ⟦tool_context.state["a2ui"] = weather_card(data)⟧`,
+  `    return {"city": ..., "high_c": ..., "sky": ...}`, "", "# state changes travel to the page as STATE_DELTA"], 27.4, 38.6);
+light(2, 27.8);
+const decide = make(`<div class="note fx" style="left:330px;top:375px;background:#efeaff;color:#5b3fd6;z-index:25;font-size:18px">call get_weather(city="Pune")</div>`);
+pop(decide, 28.4); hide(decide, 31.6);
+const ev1 = [["RUN_STARTED", "", "life"], ["TOOL_CALL_START", "get_weather", "tool"], ["TOOL_CALL_ARGS", `{"city":"Pune"}`, "tool"],
+  ["TOOL_CALL_END", "", "tool"], ["REASONING_ENCRYPTED_VALUE", "(hidden)", "other"]];
+const rows1 = ev1.map(([ty, de, fam], i) => event(i, ty, de, fam, 29 + i * 0.9, 57, ty.startsWith("REASON") ? "REASONING…" : ty));
+const st1 = status("🔧 get_weather…", 30.7, 51.4);
+light(3, 33.6, "240,140,0");
+light(4, 34.2, "240,140,0");
+fly(`{"city":"Pune","high_c":31,"sky":"Sunny"}`, stack[4], stack[3], 34.6, 1.0);
+light(5, 35.6, "240,140,0");
+const made = make(`<div class="note fx" style="left:330px;top:555px;background:#fff4e6;color:#b35c00;z-index:25;font-size:18px">3 A2UI messages · ✓ validate_payload</div>`);
+pop(made, 36.0); hide(made, 38.6);
+rows1.push(event(5, "TOOL_CALL_RESULT", `{"city":"Pune","high_c":31…}`, "tool", 37.2, 57));
+
+// ---------- 4. the JSON payload reaches the page ----------
+scene({ t0: 39, t1: 56, chip: "4", title: "The JSON card travels in a STATE_DELTA", cell: "weather_app/card.py → index.html",
+  caption: "The card travels as <b>JSON</b> inside a <b>STATE_DELTA</b> event. The page's renderer draws it from its catalog: no HTML from the agent." });
+panel("the event on the wire", [`{"type": "STATE_DELTA", "delta": [`, `  {"op": "add", "path": "/weather", "value": {...}},`,
+  `  {"op": "add", ⟦"path": "/a2ui"⟧, "value": [`, `    {"createSurface": {"surfaceId": "weather"}},`,
+  `    {"updateComponents": {"components": [`, `      {"id": "temp", "text": ⟦{"@path": "/temp"}⟧}, ...]}},`,
+  `    {"updateDataModel": {"value": {`, `      "place": "Pune · tomorrow", ⟦"temp": "31°C"⟧,`,
+  `      "sky": "Sunny · wind 11 km/h"}}}`, "  ]}", "]}"], 39.4, 55.6, true);
+event(6, "STATE_DELTA", "/weather, /a2ui", "state", 41.2, 57, "STATE_DELTA · /weather + /a2ui  { JSON card }", 1.6);
+const draw = make(`<div class="note fx" style="left:1060px;top:860px;background:#efeaff;color:#5b3fd6;z-index:25;font-size:19px">onStateChanged → drawCard(state.a2ui)</div>`);
+show(draw, 42.8); hide(draw, 47.6);
+const c1 = weatherCard(116, false);
+pop(c1.surface, 43.2);
+pop(c1.placeSlot, 43.7); pop(c1.tempSlot, 43.9); pop(c1.skySlot, 44.1); pop(c1.button, 44.3);
+swap(c1.placeSlot, c1.place, 45.2); swap(c1.tempSlot, c1.temp, 45.6); swap(c1.skySlot, c1.sky, 46.0);
+glow(c1.surface, 46.6, 1.4, "112,72,232");
+const ev2 = [["TEXT_MESSAGE_START", "assistant", "text"], ["TEXT_MESSAGE_CONTENT", `"The weather"`, "text"],
+  ["TEXT_MESSAGE_CONTENT", `" in Pune tomorrow…"`, "text"], ["TEXT_MESSAGE_END", "", "text"],
+  ["STATE_SNAPSHOT", "{...the whole state}", "state"], ["RUN_FINISHED", "", "life"]];
+ev2.forEach(([ty, de, fam], i) => rows1.push(event(7 + i, ty, de, fam, 48 + i * 0.9, 57)));
+const reply1 = at(chat, `<div class="bub bot fx" style="top:60px"></div>`);
+const r1a = at(reply1, `<span class="fx">The weather</span>`), r1b = at(reply1, `<span class="fx"> in Pune tomorrow: sunny, 31°C.</span>`);
+pop(reply1, 48.8); show(r1a, 49.7, 0.2, 0); show(r1b, 50.6, 0.2, 0);
+// the card stays last in the chat, so the reply sits above it (as in index.html)
+
+// ---------- 5. click: the action goes back ----------
+scene({ t0: 56, t1: 68, chip: "5", title: "A click goes back to the agent", cell: "index.html · sendAction()",
+  caption: "Click <b>Next 5 days</b>: the page sends the button's <b>action</b> back as a new message. Gemini calls get_weather with days=5." });
+panel("index.html · sendAction()", [`send("A2UI action: " + JSON.stringify({`, `  "version": "1.0", "action": {`,
+  `    ⟦"name": "show_week"⟧,`, `    "surfaceId": "weather",`, `    "sourceComponentId": "week_btn",`,
+  `    ⟦"context": {"city": "Pune"}⟧`, "}}));"], 56.4, 67.6);
+const btnAt = middle(c1.button);
+cursorAt(1700, 1040, 56.6); moveTo(btnAt.x - 8, btnAt.y - 4, 57, 1.1); click(58.3);
+A(c1.button, [{ transform: "scale(1)" }, { transform: "scale(.92)", offset: 0.4 }, { transform: "scale(1)" }], 58.3, 0.4);
+cursorOff(59.4);
+A(chat, [{ transform: "translateY(0)" }, { transform: "translateY(-190px)" }], 58.8, 0.8);
+hide(c1.surface, 70.9, 0.4);
+const act = at(chat, `<div class="bub user fx" style="top:350px">▶ show_week</div>`);
+pop(act, 59.4);
+packet("POST /agent · A2UI action: show_week", 59.8, WIRE_Y, TO, FROM, "blue", 1.6);
+light(0, 61.3, "28,126,214"); light(1, 61.8, "28,126,214"); light(2, 62.3);
+const rule = make(`<div class="note fx" style="left:300px;top:375px;background:#efeaff;color:#5b3fd6;z-index:25;font-size:17px">instruction: show_week → get_weather(days=5)</div>`);
+pop(rule, 62.6); hide(rule, 66.4);
+const ev3 = [["RUN_STARTED", "", "life"], ["TOOL_CALL_START", "get_weather", "tool"], ["TOOL_CALL_ARGS", `{"days":5,"city":"Pune"}`, "tool"],
+  ["TOOL_CALL_END", "", "tool"]];
+const rows3 = ev3.map(([ty, de, fam], i) => event(i, ty, de, fam, 63 + i * 0.8, 81));
+const st2 = status("🔧 get_weather…", 64.5, 75.4);
+light(3, 66.2, "240,140,0"); light(4, 66.7, "240,140,0"); light(5, 67.2, "240,140,0");
+
+// ---------- 6. the card updates ----------
+scene({ t0: 68, t1: 81, chip: "6", title: "The card updates: now with the week", cell: "weather_app/card.py",
+  caption: "A new <b>STATE_DELTA</b> brings the new card: same surface, plus a <b>week</b> row. Each day is bound to <code>/week/0</code> … <code>/week/4</code>." });
+panel("card.py · the week row (only with days=5)", [`{"id": "week", "component": "Row",`, ` "children": ["day_0", ..., "day_4"]},`,
+  `{"id": "day_0", "component": "Text",`, ` "text": ⟦{"@path": "/week/0"}⟧}, ...`, "", `"week": ["Mon 29°", "Tue 29°", "Wed 29°",`,
+  `         "Thu 29°", "Fri 31°"]`], 68.4, 80.6);
+event(4, "TOOL_CALL_RESULT", `{"week":[…5 days]}`, "tool", 68.6, 81);
+event(5, "STATE_DELTA", "/weather, /a2ui (new card)", "state", 69.6, 81, "STATE_DELTA · new card + /week", 1.5);
+const c2 = weatherCard(452, true);
+pop(c2.surface, 71.2);
+[c2.place, c2.temp, c2.sky].forEach((el, i) => show(el, 71.5 + i * 0.15, 0.3));
+c2.days.forEach((d, i) => pop(d, 72.2 + i * 0.22));
+pop(c2.button, 73.4);
+const weekRow = make(`<div class="note fx" style="left:1500px;top:${250 + 42 + 62 + 452 - 190 + 16 + 112}px;background:#fff0c2;color:#b35c00;z-index:25;font-size:16px">← new: the week row</div>`);
+show(weekRow, 73.0); hide(weekRow, 76.6);
+[["TEXT_MESSAGE_START", "assistant", "text"], ["TEXT_MESSAGE_CONTENT", `"The week ahead…"`, "text"],
+ ["TEXT_MESSAGE_END", "", "text"], ["RUN_FINISHED", "", "life"]].forEach(([ty, de, fam], i) => event(6 + i, ty, de, fam, 74 + i * 0.8, 81));
+const reply2 = at(chat, `<div class="bub bot fx" style="top:398px">The week ahead in Pune: 29–31°, sunny.</div>`);
+pop(reply2, 75.2);
+
+// ---------- recap ----------
+const recap = make(`<div class="cover fx"><div class="kicker">Recap · the weather app</div><div class="recap">
+  <div class="term">FastAPI</div><div>runs the server: <span class="mono">GET /</span> the page, <span class="mono">POST /agent</span> AG-UI</div>
+  <div class="term">ADKAgent</div><div>runs the ADK agent and turns it into events</div>
+  <div class="term">get_weather</div><div>gets the data, builds the A2UI card, puts it in state</div>
+  <div class="term">STATE_DELTA</div><div>carries the card, as JSON, to the page</div>
+  <div class="term">drawCard</div><div>the page draws it, using only its catalog</div>
+  <div class="term">action</div><div>a click goes back as a new message</div></div></div>`);
+show(recap, 81, 0.6, 0);
+[...recap.querySelectorAll(".recap > div")].forEach((el, i) => { el.style.opacity = 0; show(el, 81.5 + Math.floor(i / 2) * 0.6, 0.4, 10); });
+
+start(91);
+</script>
+</body>
+</html>

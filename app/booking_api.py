@@ -1,4 +1,4 @@
-"""The booking pages' JSON API: plain JSON, no agent, no model requests.
+"""Step 6 · The booking pages' JSON API: plain JSON, no agent, no model requests.
 
     GET  /api/movies                    now showing, for the home page
     GET  /api/movies/{id}/shows?day=0   one movie's shows on a day, with free seats

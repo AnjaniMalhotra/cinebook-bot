@@ -1,4 +1,4 @@
-"""CineBook's database: one SQLite file, created on first use (no server, no setup).
+"""Step 1 · CineBook's database: one SQLite file, created on first use (no server, no setup).
 
 movies.json is the catalogue, like the feed a cinema chain sends. sync() copies it into the
 database on every start: new movies and shows are added, changed ones updated, and ones no

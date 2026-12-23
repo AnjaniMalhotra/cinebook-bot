@@ -1,4 +1,4 @@
-"""After the seats are held: snacks and an offer code, then the e-ticket.
+"""Step 9 · After the seats are held: snacks and an offer code, then the e-ticket.
 
 Two tools and their A2UI screens. The add-ons card uses two-way binding again:
 snack CheckBoxes and an offer-code TextField write to the browser's data model,

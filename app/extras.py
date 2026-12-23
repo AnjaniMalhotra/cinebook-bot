@@ -1,4 +1,4 @@
-"""Snack combos, offer codes and the bill: plain business rules.
+"""Step 5 · Snack combos, offer codes and the bill: plain business rules.
 
 The booking API (app/booking_api.py) and the assistant (app/tools.py, app/checkout.py)
 both call bill(), so code decides what a customer pays: never the model or the browser.

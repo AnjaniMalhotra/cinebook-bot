@@ -1,4 +1,4 @@
-// My bookings, the seat-hold timer, the "booking confirmed" card and ticket downloads.
+// Step 3 · My bookings, the seat-hold timer, the "booking confirmed" card and ticket downloads.
 //
 // Browser-only UI, kept apart from the AG-UI and A2UI code on purpose. It watches
 // the shared "booking" state (view.js passes it in) and remembers confirmed

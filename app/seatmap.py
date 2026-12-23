@@ -1,4 +1,4 @@
-"""A2UI seat map: rows of seats the customer ticks, and a Hold button.
+"""Step 8 · A2UI seat map: rows of seats the customer ticks, and a Hold button.
 
 Free seats are CheckBox components bound to /selection/<seat>. Ticking one
 changes the data model in the browser only (two-way binding). The Hold

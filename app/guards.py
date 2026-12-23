@@ -1,4 +1,4 @@
-"""Rules enforced in code, not left to the model.
+"""Step 11 · Rules enforced in code, not left to the model.
 
 The instruction asks the model to get the customer's confirmation before
 booking. This guard makes sure of it: book_tickets is blocked unless the
